@@ -306,6 +306,9 @@ def cmd_command():
 def cmd_refresh_ig():
     from . import instagram
     token, expires = instagram.refresh_token()
+    if not token:
+        log("This Instagram token type does not expire; nothing to refresh.")
+        return
     print(f"::add-mask::{token}")
     path = os.environ.get("TOKEN_FILE")
     if path:
@@ -345,10 +348,8 @@ def cmd_check():
 
     def ig():
         from . import instagram
-        me = instagram._check(http("GET", f"{instagram.BASE}/me",
-                                   params={"fields": "username,account_type",
-                                           "access_token": os.environ["INSTAGRAM_ACCESS_TOKEN"]}), "me")
-        return f"signed in as **@{me.get('username')}** ({me.get('account_type', '')})"
+        kind = "Instagram Login token" if instagram._is_ig_login() else "Facebook/system-user token"
+        return f"signed in as **@{instagram.username()}** (account id {instagram.user_id()}, {kind})"
     probe("Instagram login", "INSTAGRAM_ACCESS_TOKEN", ig)
     probe("GitHub token for renewing Instagram", "GH_PAT", lambda: "set")
 

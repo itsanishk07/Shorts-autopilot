@@ -16,10 +16,12 @@ jobs:
       - name: Refresh token and save it as a secret
         env:
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
           GH_TOKEN: ${{ secrets.GH_PAT }}
           TOKEN_FILE: ${{ runner.temp }}/ig_token
         run: |
           python -m autopilot.cli refresh-ig
+          if [ ! -s "$TOKEN_FILE" ]; then exit 0; fi
           if [ -z "$GH_TOKEN" ]; then echo "::warning::GH_PAT secret missing, so the refreshed token was not saved. See SETUP.md step 7."; exit 0; fi
           gh secret set INSTAGRAM_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" < "$TOKEN_FILE"
           rm -f "$TOKEN_FILE"
