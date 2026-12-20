@@ -148,8 +148,8 @@ Without it, regenerate the Instagram token by hand (step 5.5) every ~55 days.
 | Secret | From step | Needed for |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | 1 | scripts, reply drafts (required) |
-| `PEXELS_API_KEY` | 2 | footage (required) |
-| `PIXABAY_API_KEY` | 2 | backup footage (optional) |
+| `PEXELS_API_KEY` | 2 | footage (optional; Pexels paused new keys in Dec 2026) |
+| `PIXABAY_API_KEY` | 2 | stock footage (required) |
 | `YOUTUBE_API_KEY` | 3b | YouTube trending research (recommended) |
 | `YOUTUBE_CLIENT_ID` | 3d | YouTube comments, later uploads |
 | `YOUTUBE_CLIENT_SECRET` | 3d | same |
