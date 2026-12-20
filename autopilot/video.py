@@ -107,12 +107,40 @@ def _video_shot(src, dst, seconds, cfg, move, offset=None):
           "-t", f"{seconds:.3f}", "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", dst])
 
 
-def _fallback_shot(dst, seconds, cfg):
+def _card_image(path, W, H, seed):
+    """On-brand backdrop for beats with no fitting footage: deep space, faint stars and the
+    eclipse ring, so the on-screen label and captions carry the shot."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    rng = np.random.default_rng(seed)
+    w, h = int(W * 1.3), int(H * 1.3)
+    yy, xx = np.mgrid[0:h, 0:w]
+    cx, cy = w * rng.uniform(0.35, 0.65), h * rng.uniform(0.38, 0.5)
+    r = np.hypot(xx - cx, yy - cy) / max(w, h)
+    base = np.stack([8 + 18 * np.exp(-r * 4), 8 + 12 * np.exp(-r * 4), 12 + 6 * np.exp(-r * 4)], -1)
+    im = Image.fromarray(base.clip(0, 255).astype("uint8"))
+    d = ImageDraw.Draw(im)
+    for _ in range(int(w * h / 9000)):
+        x, y, s = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0.6, 2.4)
+        b = int(rng.uniform(90, 255))
+        d.ellipse((x, y, x + s, y + s), fill=(b, b, int(b * 0.92)))
+    ring = Image.new("RGB", (w, h))
+    rd = ImageDraw.Draw(ring)
+    R = w * 0.22
+    rd.ellipse((cx - R, cy - R, cx + R, cy + R), outline=(242, 183, 102), width=int(w * 0.012))
+    glow = np.asarray(ring.filter(ImageFilter.GaussianBlur(w * 0.03)), dtype="float32")
+    sharp = np.asarray(ring.filter(ImageFilter.GaussianBlur(2)), dtype="float32")
+    im = Image.fromarray(np.clip(np.asarray(im, dtype="float32") + glow * 1.6 + sharp * 0.8, 0, 255).astype("uint8"))
+    d = ImageDraw.Draw(im)
+    d.ellipse((cx - R * 0.97, cy - R * 0.97, cx + R * 0.97, cy + R * 0.97), fill=(4, 4, 7))
+    im.save(path, quality=95)
+    return path
+
+
+def _fallback_shot(dst, seconds, cfg, move=0):
     v = cfg["video"]
-    _run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
-          f"gradients=s={v['width']}x{v['height']}:r={v['fps']}:speed=0.008:c0=0x05060a:c1=0x1a1206:"
-          f"c2=0x0b0d14:nb_colors=3:d={seconds:.2f}",
-          "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", dst])
+    img = _card_image(dst + ".jpg", v["width"], v["height"], random.randrange(1 << 30))
+    _still_shot(img, dst, seconds, cfg, move)
 
 
 def _make_shot(clip, dst, seconds, cfg, move, part=0):
@@ -128,8 +156,9 @@ def _make_shot(clip, dst, seconds, cfg, move, part=0):
                 off = (L * (0.3 + 0.25 * part)) % max(0.1, L - seconds) if L > seconds + 1 else 0
             _video_shot(clip["path"], dst, seconds, cfg, move, off)
     except Exception as e:  # noqa: BLE001
-        log("Shot failed, using dark background:", str(e)[-200:])
-        _fallback_shot(dst, seconds, cfg)
+        if clip is not None:
+            log("Shot failed, using a title-card shot:", str(e)[-200:])
+        _fallback_shot(dst, seconds, cfg, move)
 
 
 # ------------------------------------------------------------------ captions

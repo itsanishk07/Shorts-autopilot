@@ -65,11 +65,13 @@ Total length about {words} words ({seconds} seconds). Use a different format for
 unsolved mystery, myth vs fact, countdown of 3, news explainer) and a different hook style for each.
 
 VISUALS: write the script as 6 to 9 beats; each beat is one or two sentences and gets its own
-shot. For each beat give a footage search query that LITERALLY shows what is being said.
-For space topics, use terms that exist in NASA's image library: real object, mission and
-instrument names ("NIRSpec microshutter array", "Pillars of Creation Webb", "Saturn rings
-Cassini", "Falcon 9 launch"). Never ask for cartoons, animation, illustrations or people's
-faces unless the beat is about a person. Give a broader backup query too.
+shot. For each beat give a footage search query that LITERALLY shows what is being said and that
+a photo library really has. Use 1-3 plain concrete nouns, the way a photo is captioned:
+"Mars InSight lander", "Kevlar fabric", "knife blade", "Saturn rings", "Falcon 9 launch",
+"tardigrade microscope", "desert sand dunes". For space topics use real NASA object, mission
+and instrument names. No verbs, no adjectives like "cinematic", no abstract ideas, no jargon
+that a photo would never be tagged with. Never ask for cartoons, illustrations, film or game
+footage, or people's faces. "backup" is a broader query for the same beat ("Mars surface").
 
 Return JSON: a list of {n} objects with keys
   "title": YouTube title under 60 characters that creates curiosity without lying, no emojis,
@@ -94,6 +96,8 @@ scripts as JSON. Improve each one so it would hold an adult viewer to the final 
   no context. If it is weak, generic, or starts with a banned opener ("Did you know", "Have you
   ever", "Imagine", "Meet", "In this video", "So"), rewrite it.
 - The second beat must open a question that the video only answers near the end.
+- It must sound natural spoken aloud by a person: no riddles, no abstract or poetic phrasing,
+  no stacked technical nouns. A curious 15-year-old should follow every line on first hearing.
 - Cut every filler word, every hype adjective and anything that sounds like a school report or
   an encyclopedia. Each beat must add something new. Keep the tone calm, mature and precise.
 - Check every fact and comparison; remove or correct anything not strictly true.

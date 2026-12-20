@@ -28,7 +28,9 @@ def today():
 def build_caption(meta, cfg):
     tags = " ".join(f"#{h}" for h in meta.get("hashtags", []))
     cta = cfg["channel"].get("call_to_action", "")
-    parts = [meta["title"], meta.get("description", ""), cta, tags]
+    credits = [c.split("/", 1)[1].strip() for c in meta.get("credits", []) if c.startswith("Wikimedia")]
+    credit_line = ("Images: NASA; Wikimedia Commons: " + "; ".join(credits)) if credits else ""
+    parts = [meta["title"], meta.get("description", ""), cta, credit_line, tags]
     return "\n\n".join(p for p in parts if p).strip()
 
 
@@ -59,7 +61,7 @@ def video_issue_body(meta):
 
 # ------------------------------------------------------------------ generate
 def _footage_order(cfg, idea):
-    order = list(cfg.get("footage", {}).get("sources", ["nasa", "pexels", "pixabay"]))
+    order = list(cfg.get("footage", {}).get("sources", ["nasa", "commons", "pixabay", "pexels"]))
     if str(idea.get("visual_source", "")).lower() == "stock" and "nasa" in order:
         order.remove("nasa")
         order.append("nasa")

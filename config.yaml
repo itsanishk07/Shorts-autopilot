@@ -46,7 +46,10 @@ content:
 
 footage:
   # Tried in this order. NASA images and video are public domain and need no key.
-  sources: ["nasa", "pixabay", "pexels"]   # any source without a key is skipped
+  # NASA (public domain) > Wikimedia Commons (free licences, credited in the description)
+  # > Pixabay/Pexels (only clips whose tags match). Beats with no good match get a designed
+  # title-card shot instead of a random clip.
+  sources: ["nasa", "commons", "pixabay", "pexels"]
 
 voice:
   engine: "edge"               # "edge" (free neural voices) or "espeak" (robotic, offline fallback)

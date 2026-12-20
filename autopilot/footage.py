@@ -38,22 +38,74 @@ def pixabay(query, per_page=10):
     if not key:
         return []
     r = http("GET", "https://pixabay.com/api/videos/",
-             params={"key": key, "q": query[:100], "per_page": max(per_page, 3), "safesearch": "true",
-                     "video_type": "film", "order": "popular"})
+             params={"key": key, "q": query[:100], "per_page": 20, "safesearch": "true",
+                     "video_type": "film"})
     if r.status_code != 200:
         log("Pixabay:", r.status_code, r.text[:200])
         return []
     out = []
     qwords = set(query.lower().split())
+    keys = _keywords(query)
     for h in r.json().get("hits", []):
         tags = {t.strip().lower() for t in h.get("tags", "").split(",")}
         if (tags & BAD_TAGS) and not (qwords & BAD_TAGS):
+            continue
+        tagwords = set(re.findall(r"[a-z0-9]+", " ".join(tags)))
+        if keys and not (keys & tagwords):      # Pixabay returns loosely related clips: insist on a match
             continue
         vids = h.get("videos", {})
         f = vids.get("large") or vids.get("medium") or {}
         if f.get("url") and (f.get("height") or 1080) >= 720:
             out.append({"url": f["url"], "credit": f'Pixabay / {h.get("user", "")}', "kind": "video",
                         "duration": h.get("duration", 5), "id": f"pixabay-{h['id']}"})
+    return out
+
+
+STOP = {"the", "and", "with", "from", "into", "over", "view", "shot", "close", "closeup", "slow", "motion",
+        "footage", "video", "image", "photo", "real", "of", "in", "on", "a", "an", "at", "to", "up"}
+
+
+def _keywords(query):
+    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2 and w not in STOP} | \
+           {w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2 and w not in STOP}
+
+
+COMMONS_SKIP = ("logo", "map", "diagram", "chart", "screenshot", "poster", "cover", "signature", "flag",
+                "coat of arms", "icon", "plot", "graph", "svg", "stamp", "film still", "trailer")
+FREE_LICENSES = ("public domain", "pd", "cc0", "cc by", "cc-by")
+
+
+def commons(query, per_page=6):
+    """Wikimedia Commons: free-licensed photos that match specific things (Kevlar weave, InSight's
+    mole, a tardigrade). Only public domain, CC0, CC BY and CC BY-SA files are used; the author
+    and licence go into the video description."""
+    r = http("GET", "https://commons.wikimedia.org/w/api.php",
+             headers={"User-Agent": "ShortsAutopilot/1.0 (open-source video bot)"},
+             params={"action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
+                     "gsrsearch": f"{query} filetype:bitmap", "gsrlimit": 20, "prop": "imageinfo",
+                     "iiprop": "url|size|extmetadata|mime", "iiurlwidth": 2200})
+    if r.status_code != 200:
+        log("Commons:", r.status_code)
+        return []
+    pages = sorted(r.json().get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+    keys, out = _keywords(query), []
+    for p in pages:
+        title = p.get("title", "").lower()
+        info = (p.get("imageinfo") or [{}])[0]
+        meta = info.get("extmetadata", {})
+        lic = (meta.get("LicenseShortName", {}).get("value") or "").lower()
+        desc = re.sub(r"<[^>]+>", " ", (meta.get("ImageDescription", {}).get("value") or "")).lower()
+        if any(s in title for s in COMMONS_SKIP) or not lic.startswith(FREE_LICENSES) or "nc" in lic.split():
+            continue
+        if info.get("mime") not in ("image/jpeg", "image/png") or min(info.get("width", 0), info.get("height", 0)) < 1000:
+            continue
+        if keys and not (keys & set(re.findall(r"[a-z0-9]+", title + " " + desc[:300]))):
+            continue
+        artist = re.sub(r"<[^>]+>", "", meta.get("Artist", {}).get("value") or "unknown").strip()[:60]
+        out.append({"url": info.get("thumburl") or info["url"], "kind": "image", "id": f"commons-{p['pageid']}",
+                    "credit": f"Wikimedia Commons / {artist} ({meta.get('LicenseShortName', {}).get('value', '')})"})
+        if len(out) >= per_page:
+            break
     return out
 
 
@@ -117,7 +169,7 @@ def nasa(query, per_page=6):
     return out
 
 
-SOURCES = {"nasa": nasa, "pexels": pexels, "pixabay": pixabay}
+SOURCES = {"nasa": nasa, "commons": commons, "pexels": pexels, "pixabay": pixabay}
 
 
 def search(query, order):
@@ -194,21 +246,6 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
                     c["path"] = path
                     got.append(c)
         result.append(got)
-    # beats with nothing borrow from a neighbour (shown with a different camera move)
-    if not any(result):
-        fb = []
-        for c in search(fallback_query, order)[:6]:
-            path = os.path.join(workdir, f"fb_{len(fb)}{'.jpg' if c.get('kind') == 'image' else '.mp4'}")
-            if _download(c, path):
-                c["path"] = path
-                fb.append(c)
-        result = [fb[:] for _ in beats]
-    for bi in range(len(result)):
-        if not result[bi]:
-            for d in range(1, len(result)):
-                for j in (bi - d, bi + d):
-                    if 0 <= j < len(result) and result[j] and not result[bi]:
-                        result[bi] = result[j][-1:]
     log(f"Footage: {sum(len(r) for r in result)} clips for {len(beats)} beats")
     return result
 
