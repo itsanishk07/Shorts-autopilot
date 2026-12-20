@@ -298,7 +298,7 @@ def render(audio_path, words, clips, cfg, workdir, out_path, beats=None):
     cmd += (["-stream_loop", "-1", "-i", music] if music_files else ["-i", music])
     cmd += ["-i", sfx, "-filter_complex", f"{vfilter};{afilter}",
             "-map", "[vo]", "-map", "[a]", "-t", f"{total:.2f}",
-            "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "10M", "-bufsize", "20M", "-profile:v", "high",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "10M", "-bufsize", "20M", "-profile:v", "high",
             "-pix_fmt", "yuv420p", "-r", str(v["fps"]),
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
             "-movflags", "+faststart", out_path]

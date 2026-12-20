@@ -232,15 +232,25 @@ AI_STYLE = ("cinematic still, photorealistic, dramatic low-key lighting, deep sh
             "vertical 9:16 composition, no text, no letters, no watermark, no logo")
 
 
+_last_ai = [0.0]
+AI_GAP = float(os.environ.get("AI_IMAGE_GAP_SECONDS") or 46)   # anonymous free tier: 1 image / 45 s
+
+
 def ai_image(prompt, path, seed):
-    """Free text-to-image (Pollinations, Flux model). Optional POLLINATIONS_TOKEN raises limits."""
+    """Free text-to-image (Pollinations, Flux model). The anonymous tier allows one image every
+    45 seconds, so requests are spaced out. A free POLLINATIONS_TOKEN (set AI_IMAGE_GAP_SECONDS
+    lower) raises the limit."""
     url = "https://image.pollinations.ai/prompt/" + quote(f"{prompt}. {AI_STYLE}", safe="")
     headers = {}
     if os.environ.get("POLLINATIONS_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['POLLINATIONS_TOKEN']}"
     for attempt in range(3):
+        wait = _last_ai[0] + AI_GAP - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        _last_ai[0] = time.time()
         try:
-            r = http("GET", url, headers=headers, timeout=150,
+            r = http("GET", url, headers=headers, timeout=150, retries=1,
                      params={"width": 1080, "height": 1920, "model": "flux", "nologo": "true",
                              "seed": seed, "private": "true"})
         except Exception as e:  # noqa: BLE001
@@ -253,7 +263,6 @@ def ai_image(prompt, path, seed):
                 return {"path": path, "kind": "image", "id": f"ai-{seed}", "credit": "AI-generated (Flux)"}
         elif r is not None:
             log("AI image:", r.status_code, r.text[:120])
-        time.sleep(8 * (attempt + 1))
     return None
 
 
@@ -292,7 +301,7 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
                             got.append(c)
                     if got:
                         break
-        framings = ["", "Close-up detail of the same scene. ", "Wide establishing view of the same scene. "]
+        framings = ["", "Close-up detail of the same scene. "]
         k = 0
         while use_ai and beat.get("image_prompt") and len(got) < want and k < len(framings):
             c = ai_image(framings[k] + beat["image_prompt"], os.path.join(workdir, f"b{bi:02d}_ai{k}.jpg"),

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       topic: { description: "Optional topic for the first sample", required: false, default: "" }
-      count: { description: "How many samples", required: false, default: "3" }
+      count: { description: "How many samples", required: false, default: "2" }
 permissions:
   contents: write
 concurrency:
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +29,7 @@ jobs:
         run: python -m autopilot.cli preview
         env:
           PREVIEW_TOPIC: ${{ github.event.inputs.topic || vars.PREVIEW_TOPIC }}
-          PREVIEW_COUNT: ${{ github.event.inputs.count || '3' }}
+          PREVIEW_COUNT: ${{ github.event.inputs.count || '2' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}

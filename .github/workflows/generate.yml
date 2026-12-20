@@ -10,7 +10,7 @@ concurrency: { group: autopilot-state, cancel-in-progress: false }
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150   # AI images are rate limited on the free tier
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
