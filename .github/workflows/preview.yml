@@ -12,7 +12,9 @@ on:
       count: { description: "How many samples", required: false, default: "3" }
 permissions:
   contents: write
-concurrency: { group: preview-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: "preview-${{ github.ref }}"
+  cancel-in-progress: true
 jobs:
   preview:
     runs-on: ubuntu-latest
