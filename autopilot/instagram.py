@@ -52,15 +52,39 @@ def user_id():
     elif _is_ig_login():
         _UID = _get("me", fields="user_id")["user_id"]
     else:
-        pages = _get("me/accounts", fields="name,instagram_business_account{id,username}", limit=50).get("data", [])
-        linked = [p["instagram_business_account"] for p in pages if p.get("instagram_business_account")]
-        if not linked:
-            raise RuntimeError(
-                "No Instagram account found through your Facebook Pages. Link @cosmicpocketdaily to the "
-                "Cosmic Pocket Facebook Page and give the system user access to that Page and Instagram "
-                f"account (pages seen: {[p.get('name') for p in pages]}), or set the INSTAGRAM_USER_ID secret.")
-        _UID = linked[0]["id"]
+        _UID = _discover_fb_ig_id()
     return _UID
+
+
+def _try(path, **params):
+    try:
+        return _get(path, **params)
+    except Exception as e:  # noqa: BLE001
+        log(f"lookup {path} failed: {str(e)[:200]}")
+        return {}
+
+
+def _discover_fb_ig_id():
+    """Find the Instagram account a Facebook/system-user token can reach."""
+    seen = []
+    # 1. Instagram accounts linked to Pages the token can see
+    for p in _try("me/accounts", fields="name,instagram_business_account{id,username}", limit=50).get("data", []):
+        seen.append(f"page {p.get('name')}")
+        if p.get("instagram_business_account"):
+            return p["instagram_business_account"]["id"]
+    # 2. Instagram accounts owned by or shared with the token's business portfolios
+    for b in _try("me/businesses", fields="id,name", limit=25).get("data", []):
+        seen.append(f"business {b.get('name')}")
+        for edge in ("owned_instagram_accounts", "instagram_business_accounts", "client_instagram_assets"):
+            for a in _try(f"{b['id']}/{edge}", fields="id,username", limit=25).get("data", []):
+                return a["id"]
+    # 3. Instagram accounts assigned directly to this (system) user
+    for edge in ("assigned_instagram_accounts", "instagram_accounts"):
+        for a in _try(f"me/{edge}", fields="id,username", limit=25).get("data", []):
+            return a["id"]
+    me = _try("me", fields="id,name")
+    raise RuntimeError(f"Could not find the Instagram account for this token (token user: {me.get('name') or me.get('id')}; "
+                       f"saw: {seen or 'nothing'}). Set the INSTAGRAM_USER_ID secret.")
 
 
 def username():
