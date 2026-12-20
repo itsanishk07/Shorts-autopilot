@@ -1,18 +1,45 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Privacy policy - Cosmic Pocket</title>
-<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:48px auto;padding:0 20px;line-height:1.6;background:#0b1020;color:#e5e7eb}a{color:#facc15}</style>
+<title>Privacy policy - Shorts Autopilot (Cosmic Pocket)</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.6;background:#0b1020;color:#e5e7eb}a{color:#facc15}h2{color:#facc15;margin-top:28px}</style>
 </head><body>
 <h1>Privacy policy</h1>
 <p>Last updated: 20 December 2026</p>
-<p>Shorts Autopilot is a private tool used only by the owner of the Cosmic Pocket channels. It is not offered to other users.</p>
-<h2>What data it accesses</h2>
-<p>Using Google OAuth, it accesses only the owner's own YouTube channel to upload videos and to read and reply to comments on those videos. Using the Instagram API, it publishes Reels and replies to comments on the owner's own Instagram account.</p>
-<h2>How data is used and stored</h2>
-<p>Comment text is read only to draft replies that the owner approves. Comment IDs are stored so the same comment is not handled twice. No data is sold, shared with third parties or used for advertising. Credentials are kept as encrypted GitHub secrets.</p>
-<h2>Google API Services</h2>
-<p>Use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. The tool uses YouTube API Services; see the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Access can be revoked at any time at <a href="https://myaccount.google.com/permissions">Google security settings</a>.</p>
-<h2>Contact</h2>
-<p>Through the Cosmic Pocket YouTube or Instagram channel.</p>
-<p><a href="index.html">Home</a></p>
+<p>This policy covers <strong>Shorts Autopilot</strong>, a private tool used only by the owner of the Cosmic Pocket channels (YouTube <a href="https://www.youtube.com/@CosmicPocketdaily">@CosmicPocketdaily</a>, Instagram @cosmicpocketdaily). It has exactly one user, the channel owner, and is not offered to anyone else.</p>
+
+<h2>1. YouTube API Services</h2>
+<p>Shorts Autopilot uses <strong>YouTube API Services</strong> to upload videos to the owner's own YouTube channel and to read and reply to comments on the owner's own videos.</p>
+<p>By using Shorts Autopilot, you agree to be bound by the <strong>YouTube Terms of Service</strong>: <a href="https://www.youtube.com/t/terms">https://www.youtube.com/t/terms</a>.</p>
+<p>Data accessed through YouTube API Services is also covered by the <strong>Google Privacy Policy</strong>: <a href="http://www.google.com/policies/privacy">http://www.google.com/policies/privacy</a>.</p>
+
+<h2>2. What information we access, collect and use</h2>
+<ul>
+<li>Through Google OAuth (scopes youtube.upload and youtube.force-ssl), the tool accesses only the owner's own YouTube channel.</li>
+<li>Videos and their titles, descriptions and tags, which the owner creates and uploads.</li>
+<li>Public comments posted on the owner's own videos (comment ID, text, commenter display name), read only so that the owner can approve replies.</li>
+<li>Instagram: Reels published to, and comments on, the owner's own Instagram account.</li>
+</ul>
+<p>No other personal information is collected. The tool does not use cookies or tracking, and does not access any device information.</p>
+
+<h2>3. How information is used and shared</h2>
+<p>Information is used only to upload the owner's videos and to draft replies that the owner reviews and approves before posting. It is <strong>not sold, not shared</strong> with third parties, and not used for advertising. Comment text is sent to Google's Gemini API only to draft a reply.</p>
+
+<h2>4. Storage, retention and deletion</h2>
+<ul>
+<li><strong>Credentials</strong> (OAuth client ID, client secret, refresh token) are stored only as encrypted GitHub Actions secrets in the owner's repository.</li>
+<li><strong>Stored data:</strong> only the IDs of comments already handled, so no comment is processed twice. Comment text is not stored, except in the owner's private review issue for that batch of replies.</li>
+<li><strong>Retention:</strong> handled comment IDs are kept for at most the most recent 3,000 comments; older IDs are deleted automatically. Review issues are closed once handled and can be deleted by the owner at any time.</li>
+<li><strong>Deletion:</strong> all stored API data is deleted within 7 days of the owner revoking access or stopping use of the tool, or on request. To request deletion, contact us through the Cosmic Pocket YouTube channel.</li>
+<li>Any authorization data is refreshed or deleted in line with YouTube API Services policies, and API data is not kept longer than 30 days without being refreshed.</li>
+</ul>
+
+<h2>5. How to revoke access</h2>
+<p>Access granted to Shorts Autopilot can be revoked at any time on the Google security settings page: <a href="https://security.google.com/settings/security/permissions">https://security.google.com/settings/security/permissions</a>. Once revoked, the tool can no longer access the YouTube channel.</p>
+
+<h2>6. Google API Services User Data Policy</h2>
+<p>Shorts Autopilot's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>7. Changes and contact</h2>
+<p>Changes to this policy are posted on this page with a new date. Questions or deletion requests: contact Cosmic Pocket through the <a href="https://www.youtube.com/@CosmicPocketdaily">YouTube channel</a>.</p>
+<p><a href="index.html">Home</a> · <a href="terms.html">Terms of service</a> · <a href="walkthrough.html">How the tool works</a></p>
 </body></html>
