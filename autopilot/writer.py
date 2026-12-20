@@ -41,8 +41,9 @@ Return JSON: a list of {n} objects with keys
   "script": the voiceover text,
   "description": 2-3 sentence video description,
   "hashtags": list of up to {tags} hashtags without the # sign, include "shorts",
-  "footage_queries": list of 4-6 short English stock-footage search terms (concrete
-     visuals like "ocean waves aerial", not abstract words), one per beat of the script,
+  "footage_queries": list of 8-10 short stock-footage search terms in script order, one per
+     sentence. Each must literally show what that sentence talks about, 1-3 concrete nouns
+     ("rocket launch", "desert sand dunes", "human heart model"), never abstract words,
   "visual_source": "nasa" for space topics, "stock" for everything else,
   "sources": list of 1-3 URLs or reference names that back the facts.
 """

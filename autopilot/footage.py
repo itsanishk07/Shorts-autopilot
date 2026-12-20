@@ -99,7 +99,7 @@ def find_clips(queries, needed, workdir, fallback_query, order=("nasa", "pexels"
     """Download `needed` distinct clips, cycling through the script's footage queries."""
     pools = []
     for q in queries:
-        res = search(q, order)
+        res = search(q, order)[:4]  # keep only the most relevant hits, lightly shuffled
         random.shuffle(res)
         pools.append(res)
     if not any(pools):
