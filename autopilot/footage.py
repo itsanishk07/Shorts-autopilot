@@ -233,13 +233,51 @@ AI_STYLE = ("cinematic still, photorealistic, dramatic low-key lighting, deep sh
 
 
 _last_ai = [0.0]
+_ai_off = [False]   # set after a failure so one bad provider does not stall the whole run
 AI_GAP = float(os.environ.get("AI_IMAGE_GAP_SECONDS") or 46)   # anonymous free tier: 1 image / 45 s
 
 
+def cloudflare_image(prompt, path, seed):
+    """Cloudflare Workers AI free allowance (10,000 neurons/day, roughly a few hundred images).
+    Needs CF_ACCOUNT_ID and CF_API_TOKEN secrets (SETUP.md, optional step)."""
+    acct, token = os.environ.get("CF_ACCOUNT_ID"), os.environ.get("CF_API_TOKEN")
+    if not (acct and token):
+        return None
+    model = os.environ.get("CF_IMAGE_MODEL") or "@cf/black-forest-labs/flux-1-schnell"
+    try:
+        r = http("POST", f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/{model}",
+                 headers={"Authorization": f"Bearer {token}"}, timeout=120, retries=2,
+                 json={"prompt": f"{prompt}. {AI_STYLE}"[:2000], "steps": 8, "seed": seed})
+    except Exception as e:  # noqa: BLE001
+        log("Cloudflare image failed:", e)
+        return None
+    if r.status_code != 200:
+        log("Cloudflare image:", r.status_code, r.text[:200])
+        return None
+    import base64
+    img = (r.json().get("result") or {}).get("image")
+    if not img:
+        return None
+    with open(path, "wb") as f:
+        f.write(base64.b64decode(img))
+    if _usable(path, "image"):
+        return {"path": path, "kind": "image", "id": f"ai-cf-{seed}", "credit": "AI-generated (Flux)"}
+    return None
+
+
 def ai_image(prompt, path, seed):
+    c = cloudflare_image(prompt, path, seed)
+    if c:
+        return c
+    return pollinations_image(prompt, path, seed)
+
+
+def pollinations_image(prompt, path, seed):
     """Free text-to-image (Pollinations, Flux model). The anonymous tier allows one image every
     45 seconds, so requests are spaced out. A free POLLINATIONS_TOKEN (set AI_IMAGE_GAP_SECONDS
     lower) raises the limit."""
+    if _ai_off[0] or os.environ.get("CF_ACCOUNT_ID"):
+        return None
     url = "https://image.pollinations.ai/prompt/" + quote(f"{prompt}. {AI_STYLE}", safe="")
     headers = {}
     if os.environ.get("POLLINATIONS_TOKEN"):
@@ -261,10 +299,13 @@ def ai_image(prompt, path, seed):
                 f.write(r.content)
             if _usable(path, "image"):
                 return {"path": path, "kind": "image", "id": f"ai-{seed}", "credit": "AI-generated (Flux)"}
+            log("AI image came back as a small placeholder (free limit without a key); AI images off for this run")
+            break
         elif r is not None:
             log("AI image:", r.status_code, r.headers.get("Content-Type"), r.text[:160])
             if r.status_code in (401, 403):
                 break
+    _ai_off[0] = True
     return None
 
 
