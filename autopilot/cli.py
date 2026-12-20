@@ -141,6 +141,7 @@ def post_issue(issue, cfg):
                    "\n\nFix the cause, then comment `/approve` to retry only the failed platform.")
         gh.add_labels(n, ["failed"])
         gh.remove_label(n, "approved")
+        gh.remove_label(n, "pending-review")
     else:
         gh.add_labels(n, ["posted"])
         gh.remove_label(n, "approved")
@@ -150,6 +151,9 @@ def post_issue(issue, cfg):
 
 def cmd_post(issue_number=None):
     cfg = load_config()
+    if cfg["posting"].get("instagram") and not os.environ.get("INSTAGRAM_ACCESS_TOKEN"):
+        log("INSTAGRAM_ACCESS_TOKEN is not set yet (SETUP.md step 5), so nothing is posted.")
+        return
     if issue_number:
         issue = gh.get_issue(int(issue_number))
     else:
