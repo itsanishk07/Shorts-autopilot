@@ -314,6 +314,50 @@ def cmd_refresh_ig():
     log(f"Instagram token refreshed, valid for {int(expires or 0) // 86400} days")
 
 
+def cmd_check():
+    """Test every connection and report the result as a GitHub issue."""
+    cfg = load_config()
+    rows = []
+
+    def probe(name, secret, fn):
+        if not os.environ.get(secret):
+            rows.append(f"- ⚪ **{name}**: secret `{secret}` not set yet")
+            return
+        try:
+            rows.append(f"- ✅ **{name}**: {fn()}")
+        except Exception as e:  # noqa: BLE001
+            rows.append(f"- ❌ **{name}**: {str(e)[:300]}")
+
+    from . import llm
+    probe("Gemini (scripts)", "GEMINI_API_KEY",
+          lambda: "replied: " + llm.generate("Reply with the single word OK.", cfg, want_json=False)[:20])
+    probe("Pixabay (footage)", "PIXABAY_API_KEY", lambda: f"{len(footage.pixabay('rocket launch'))} clips found")
+    probe("Pexels (footage)", "PEXELS_API_KEY", lambda: f"{len(footage.pexels('rocket launch'))} clips found")
+    probe("YouTube trends key", "YOUTUBE_API_KEY",
+          lambda: f"{len(trends.youtube_popular('US', '28', 5))} trending videos read")
+
+    def yt():
+        from . import youtube
+        c = youtube.client()
+        ch = c.channels().list(part="snippet", mine=True).execute()["items"][0]["snippet"]
+        return f"signed in as channel **{ch['title']}** {ch.get('customUrl', '')}"
+    probe("YouTube channel login", "YOUTUBE_REFRESH_TOKEN", yt)
+
+    def ig():
+        from . import instagram
+        me = instagram._check(http("GET", f"{instagram.BASE}/me",
+                                   params={"fields": "username,account_type",
+                                           "access_token": os.environ["INSTAGRAM_ACCESS_TOKEN"]}), "me")
+        return f"signed in as **@{me.get('username')}** ({me.get('account_type', '')})"
+    probe("Instagram login", "INSTAGRAM_ACCESS_TOKEN", ig)
+    probe("GitHub token for renewing Instagram", "GH_PAT", lambda: "set")
+
+    body = "Result of the connection check:\n\n" + "\n".join(rows)
+    print(body)
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    gh.create_issue(f"Connection check {stamp}", body, [])
+
+
 def cmd_trends():
     cfg = load_config()
     items = trends.collect(cfg)
@@ -324,7 +368,7 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     {"generate": cmd_generate, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
      "comments": cmd_comments, "command": cmd_command, "refresh-ig": cmd_refresh_ig,
-     "trends": cmd_trends}.get(cmd, lambda: sys.exit(__doc__))()
+     "trends": cmd_trends, "check": cmd_check}.get(cmd, lambda: sys.exit(__doc__))()
 
 
 if __name__ == "__main__":
