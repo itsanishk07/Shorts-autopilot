@@ -1,0 +1,25 @@
+name: 5. Refresh Instagram token
+on:
+  schedule:
+    - cron: "0 5 1,15 * *"     # twice a month; tokens last 60 days
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Refresh token and save it as a secret
+        env:
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          TOKEN_FILE: ${{ runner.temp }}/ig_token
+        run: |
+          python -m autopilot.cli refresh-ig
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::GH_PAT secret missing, so the refreshed token was not saved. See SETUP.md step 7."; exit 0; fi
+          gh secret set INSTAGRAM_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" < "$TOKEN_FILE"
+          rm -f "$TOKEN_FILE"

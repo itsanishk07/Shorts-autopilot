@@ -1,0 +1,85 @@
+# ---------------------------------------------------------------
+# Shorts Autopilot settings. Change these, commit, and the next run
+# picks them up. No code changes needed.
+# ---------------------------------------------------------------
+
+channel:
+  name: "Cosmic Pocket"
+  tagline: "The universe, pocket-sized. Space, science & the wonders around you, in 60 seconds."
+  youtube_handle: "@CosmicPocketdaily"
+  instagram_handle: "@cosmicpocketdaily"
+  facebook_page: "https://www.facebook.com/profile.php?id=61597862309544"
+  niche: "space and astronomy explainers: new discoveries, launches, night-sky events and mind-bending space facts, each tied to a real source (NASA, ESA, papers)"
+  audience: "English-speaking curious viewers aged 16-40, mainly US/UK/India"
+  tone: "awe-struck but accurate, punchy, friendly; name the source; never invent facts"
+  language: "en"
+  # Words the channel must never use or topics it must avoid
+  # Content pillars: the writer mixes these across the day's videos.
+  pillars:
+    - "space and astronomy: discoveries, launches, night-sky events, mind-bending space facts (main pillar)"
+    - "science in movies: is the science in a trending film or show real? Talk about the science only; never use film clips, posters or music"
+    - "science of your body and food: surprising, well-established facts about the human body and everyday food; no medical, diet or health advice"
+  avoid_topics: ["politics", "tragedies", "medical advice", "financial advice", "real people's private lives"]
+  call_to_action: "Follow Cosmic Pocket for the universe, pocket-sized, twice a day."
+
+trends:
+  # Google Trends daily trending searches (free RSS, no key)
+  google_trends_geo: ["US", "IN", "GB"]
+  # Subreddits that fit the niche (public RSS, no key)
+  subreddits: ["space", "astronomy", "spaceporn", "nasa", "Astronomy_News", "movies", "askscience", "todayilearned"]
+  # YouTube most-popular chart (needs YOUTUBE_API_KEY). Category ids:
+  # 0=all 22=People&Blogs 24=Entertainment 27=Education 28=Science&Tech
+  youtube_region: "US"
+  youtube_category_id: "28"
+  # Extra keywords searched on YouTube for niche-specific momentum (100 quota units each)
+  niche_search_keywords: ["nasa", "james webb", "spacex launch", "science in movies"]
+  max_items_per_source: 15
+
+content:
+  videos_per_day: 3            # make one spare so you can reject one and still post 2
+  target_seconds: 40           # Shorts must be under 3 min; 30-45s performs best
+  hashtags_max: 5
+  mark_as_ai_altered: false    # set true if a video shows realistic AI-made people/events
+
+footage:
+  # Tried in this order. NASA images and video are public domain and need no key.
+  sources: ["nasa", "pexels", "pixabay"]
+
+voice:
+  engine: "edge"               # "edge" (free neural voices) or "espeak" (robotic, offline fallback)
+  voice: "en-US-AndrewNeural"  # try en-US-AvaNeural, en-GB-RyanNeural, en-IN-PrabhatNeural
+  rate: "+8%"
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  font_name: "Inter Black"                     # installed by the workflow (fonts-inter)
+  font_size: 92
+  caption_color: "&H00FFFFFF"                  # ASS colour (white)
+  highlight_color: "&H0000E1FF"                # ASS colour (yellow) for the spoken word
+  music_volume: 0.12                           # put royalty-free .mp3 files in assets/music/
+
+llm:
+  provider: "gemini"           # free tier from Google AI Studio
+  model: "gemini-flash-latest" # change if Google renames it; any free Flash model works
+
+posting:
+  require_approval: true       # true = videos wait for review (see auto_post_after_hours)
+  # Hands-off mode: a video you have not /approve'd or /reject'ed is posted anyway once it
+  # is this many hours old. Set 0 to post only what you approve. Comment replies always
+  # need your /approve.
+  auto_post_after_hours: 6
+  # YouTube locks API uploads as private until your Google Cloud project passes
+  # YouTube's free API audit (SETUP.md step 4). Until then use "manual": the bot
+  # posts a ready-to-paste upload kit on the issue and you upload in the YouTube app.
+  # After approval set youtube: "api" and youtube_privacy: "public".
+  youtube: "manual"            # "manual", "api", or "off"
+  youtube_privacy: "public"
+  instagram: true
+  youtube_category_id: "27"    # category the uploaded video is filed under
+  timezone_note: "Post times are set in .github/workflows/post.yml (cron, UTC)."
+
+comments:
+  enabled: true
+  max_replies_per_run: 20

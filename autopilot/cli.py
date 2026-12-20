@@ -1,0 +1,327 @@
+"""Entry point: python -m autopilot.cli <generate|post|comments|command|refresh-ig|trends>"""
+import datetime as dt
+import math
+import os
+import re
+import sys
+
+from . import footage, gh, trends, tts, video, writer
+from .common import OUT, ROOT, env, http, load_config, load_state, log, save_state
+
+HELP_VIDEO = """**Reply to this issue with one command:**
+- `/approve` : queue it for the next posting slot
+- `/now` : approve and post immediately
+- `/reject` : throw it away
+- `/title Your better title` : change the title (then `/approve`)"""
+
+HELP_REPLIES = """**Reply to this issue with one command:**
+- `/approve all` : post every reply below
+- `/approve 1 3 4` : post only those numbers
+- `/edit 2 Your own reply text` : change a reply (it stays pending, then approve)
+- `/skip` : post nothing and close"""
+
+
+def today():
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+
+
+def build_caption(meta, cfg):
+    tags = " ".join(f"#{h}" for h in meta.get("hashtags", []))
+    return f"{meta['title']}\n\n{meta.get('description', '')}\n\n{cfg['channel'].get('call_to_action', '')}\n\n{tags}".strip()
+
+
+def video_issue_body(meta):
+    srcs = "\n".join(f"- {s}" for s in meta.get("sources", [])) or "- (none given)"
+    body = f"""### {meta['title']}
+
+**Watch the video:** {meta['video_url']}
+
+**Why today:** {meta.get('trend_reason', '')}
+
+**Voiceover script**
+> {meta['script']}
+
+**Caption**
+```
+{meta['caption']}
+```
+
+**Fact sources (please spot-check)**
+{srcs}
+
+---
+{HELP_VIDEO}
+"""
+    return gh.write_meta(body, meta)
+
+
+# ------------------------------------------------------------------ generate
+def _footage_order(cfg, idea):
+    order = list(cfg.get("footage", {}).get("sources", ["nasa", "pexels", "pixabay"]))
+    if str(idea.get("visual_source", "")).lower() == "stock" and "nasa" in order:
+        order.remove("nasa")
+        order.append("nasa")
+    return order
+
+
+def cmd_generate():
+    cfg, state = load_config(), load_state()
+    gh.ensure_labels()
+    items = trends.collect(cfg)
+    ideas = writer.pick_and_write(cfg, items, state.get("used_topics", []))
+    day = today()
+    (ROOT / "reports").mkdir(exist_ok=True)
+    (ROOT / "reports" / f"{day}.md").write_text(trends.report_markdown(items, ideas), encoding="utf-8")
+    labels = ["video", "pending-review"] if cfg["posting"].get("require_approval", True) else ["video", "approved"]
+    made = 0
+    for k, idea in enumerate(ideas, 1):
+        try:
+            work = OUT / f"{day}-{k}"
+            work.mkdir(parents=True, exist_ok=True)
+            audio, words = tts.synthesize(idea["script"], cfg, str(work / "voice"))
+            needed = math.ceil((tts.duration(audio) + 0.4) / video.CLIP_SECONDS)
+            clips = footage.find_clips(idea["footage_queries"], needed, str(work), cfg["channel"]["niche"][:60],
+                                       _footage_order(cfg, idea))
+            slug = re.sub(r"[^a-z0-9]+", "-", idea["title"].lower()).strip("-")[:40]
+            out_file = str(work / f"{day}-{k}-{slug}.mp4")
+            secs = video.render(audio, words, clips, cfg, str(work), out_file)
+            tag = f"v-{day}-{k}-{dt.datetime.now().strftime('%H%M%S')}"
+            meta = {**idea, "tag": tag, "seconds": round(secs, 1),
+                    "credits": [c["credit"] for c in clips if c.get("credit")]}
+            meta["caption"] = build_caption(meta, cfg)
+            _, url = gh.create_release_with_asset(tag, idea["title"], "Draft video awaiting review.", out_file)
+            meta["video_url"] = url
+            issue = gh.create_issue(f"Review: {idea['title']}", video_issue_body(meta), labels)
+            log(f"Created review issue #{issue['number']}")
+            state.setdefault("used_topics", []).append(idea["title"])
+            made += 1
+        except Exception as e:  # noqa: BLE001  keep going with the other ideas
+            log(f"Idea {k} failed: {e}")
+    save_state(state)
+    if made == 0:
+        sys.exit("No videos were produced today. Check the log above.")
+
+
+# ------------------------------------------------------------------ post
+def post_issue(issue, cfg):
+    meta = gh.read_meta(issue)
+    n = issue["number"]
+    path = OUT / f"post-{n}.mp4"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    r = http("GET", meta["video_url"], timeout=300)
+    r.raise_for_status()
+    path.write_bytes(r.content)
+    errors, done = [], []
+    yt_mode = str(cfg["posting"].get("youtube", "manual")).lower()
+    if yt_mode == "manual" and not meta.get("yt_url"):
+        meta["yt_url"] = "manual"
+        tags = " ".join(f"#{h}" for h in meta.get("hashtags", []))
+        done.append("YouTube is in manual mode until the API audit is approved. In the YouTube app tap "
+                    f"+ > Short, pick the video from {meta['video_url']} and paste:\n\n"
+                    f"Title: `{meta['title']}`\n\nDescription:\n```\n{meta.get('description', '')}\n\n{tags}\n```")
+    elif yt_mode in ("true", "api") and not meta.get("yt_url"):
+        try:
+            from . import youtube
+            meta["yt_url"], privacy = youtube.upload(str(path), meta, cfg)
+            done.append(f"YouTube ({privacy}): {meta['yt_url']}")
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"YouTube: {e}")
+    if cfg["posting"].get("instagram") and not meta.get("ig_url"):
+        try:
+            from . import instagram
+            meta["ig_url"] = instagram.publish_reel(meta["video_url"], meta["caption"]) or "posted"
+            done.append(f"Instagram: {meta['ig_url']}")
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"Instagram: {e}")
+    gh.update_issue(n, body=gh.write_meta(issue["body"], meta))
+    if done:
+        gh.comment(n, "Posted:\n" + "\n".join(f"- {d}" for d in done))
+    if errors:
+        gh.comment(n, "Some posting failed:\n" + "\n".join(f"- {e[:600]}" for e in errors) +
+                   "\n\nFix the cause, then comment `/approve` to retry only the failed platform.")
+        gh.add_labels(n, ["failed"])
+        gh.remove_label(n, "approved")
+    else:
+        gh.add_labels(n, ["posted"])
+        gh.remove_label(n, "approved")
+        gh.update_issue(n, state="closed")
+    return not errors
+
+
+def cmd_post(issue_number=None):
+    cfg = load_config()
+    if issue_number:
+        issue = gh.get_issue(int(issue_number))
+    else:
+        queue = [i for i in gh.open_issues(["video", "approved"]) if "pull_request" not in i]
+        hours = float(cfg["posting"].get("auto_post_after_hours", 0) or 0)
+        if not queue and hours > 0:
+            cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)
+            queue = [i for i in gh.open_issues(["video", "pending-review"]) if "pull_request" not in i
+                     and dt.datetime.fromisoformat(i["created_at"].replace("Z", "+00:00")) < cutoff]
+            if queue:
+                gh.comment(queue[0]["number"], f"No review after {hours:g} hours, so posting it automatically.")
+        if not queue:
+            log("Nothing approved to post in this slot.")
+            return
+        issue = queue[0]
+    log(f"Posting issue #{issue['number']}: {issue['title']}")
+    if not post_issue(issue, cfg):
+        sys.exit(1)
+
+
+# ------------------------------------------------------------------ comments
+def cmd_comments():
+    cfg, state = load_config(), load_state()
+    if not cfg.get("comments", {}).get("enabled", True):
+        return
+    gh.ensure_labels()
+    seen = set(state.get("seen_comments", []))
+    found = []
+    if str(cfg["posting"].get("youtube")).lower() != "off" and os.environ.get("YOUTUBE_REFRESH_TOKEN"):
+        try:
+            from . import youtube
+            found += youtube.new_comments(seen)
+        except Exception as e:  # noqa: BLE001
+            log("YouTube comments failed:", e)
+    if cfg["posting"].get("instagram") and os.environ.get("INSTAGRAM_ACCESS_TOKEN"):
+        try:
+            from . import instagram
+            found += instagram.new_comments(seen)
+        except Exception as e:  # noqa: BLE001
+            log("Instagram comments failed:", e)
+    found = found[: cfg["comments"].get("max_replies_per_run", 20)]
+    log(f"{len(found)} new comments")
+    if not found:
+        return
+    drafts = writer.draft_replies(cfg, "YouTube/Instagram", found)
+    by_id = {c["id"]: c for c in found}
+    items, lines = [], []
+    for n, d in enumerate([d for d in drafts if d["id"] in by_id], 1):
+        c = by_id[d["id"]]
+        items.append({"n": n, "id": d["id"], "reply": d["reply"]})
+        lines.append(f"**{n}.** [{c['platform']}] **@{c['author']}** on _{c['video_title'][:60]}_\n"
+                     f"> {c['text']}\n\nReply: {d['reply']}\n")
+    state["seen_comments"] = list(seen | set(by_id))
+    save_state(state)
+    if not items:
+        log("All new comments were spam or not worth replying to.")
+        return
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    body = gh.write_meta(HELP_REPLIES + "\n\n---\n\n" + "\n".join(lines), {"items": items})
+    issue = gh.create_issue(f"Comment replies to approve ({len(items)}), {stamp}", body, ["replies"])
+    log(f"Created replies issue #{issue['number']}")
+
+
+def post_replies(issue, numbers):
+    meta = gh.read_meta(issue)
+    ok, bad = [], []
+    for it in meta.get("items", []):
+        if numbers != "all" and it["n"] not in numbers:
+            continue
+        platform, cid = it["id"].split(":", 1)
+        try:
+            if platform == "yt":
+                from . import youtube
+                youtube.reply(cid, it["reply"])
+            else:
+                from . import instagram
+                instagram.reply(cid, it["reply"])
+            ok.append(it["n"])
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"{it['n']}: {str(e)[:300]}")
+    msg = f"Posted replies: {', '.join(map(str, ok)) or 'none'}"
+    if bad:
+        msg += "\n\nFailed:\n" + "\n".join(f"- {b}" for b in bad)
+    gh.comment(issue["number"], msg)
+    gh.update_issue(issue["number"], state="closed")
+
+
+# ------------------------------------------------------------------ issue commands
+def cmd_command():
+    author = env("COMMENT_AUTHOR")
+    if author.lower() != env("REPO_OWNER").lower():
+        log(f"Ignoring command from {author}: only the repo owner can approve.")
+        return
+    n = int(env("ISSUE_NUMBER"))
+    text = env("COMMENT_BODY").strip()
+    issue = gh.get_issue(n)
+    if issue.get("state") == "closed":
+        log("Issue is closed; ignoring command.")
+        return
+    labels = {l["name"] for l in issue.get("labels", [])}
+    first = text.split()[0].lower() if text else ""
+    cfg = load_config()
+
+    if "video" in labels:
+        if first == "/approve":
+            gh.remove_label(n, "pending-review")
+            gh.remove_label(n, "failed")
+            gh.add_labels(n, ["approved"])
+            gh.comment(n, "Approved. It will go out at the next posting slot.")
+        elif first == "/now":
+            gh.remove_label(n, "pending-review")
+            gh.remove_label(n, "failed")
+            gh.add_labels(n, ["approved"])
+            post_issue(gh.get_issue(n), cfg)
+        elif first == "/reject":
+            meta = gh.read_meta(issue)
+            if meta.get("tag"):
+                gh.delete_release(meta["tag"])
+            gh.comment(n, "Rejected and deleted.")
+            gh.update_issue(n, state="closed", state_reason="not_planned")
+        elif first == "/title":
+            new = text[len("/title"):].strip()[:100]
+            meta = gh.read_meta(issue)
+            meta["title"] = new
+            meta["caption"] = build_caption(meta, cfg)
+            gh.update_issue(n, title=f"Review: {new}", body=video_issue_body(meta))
+            gh.comment(n, f"Title changed to **{new}**. Comment `/approve` when ready.")
+    elif "replies" in labels:
+        if first == "/approve":
+            rest = text.split()[1:]
+            nums = "all" if (not rest or rest[0].lower() == "all") else {int(x) for x in re.findall(r"\d+", " ".join(rest))}
+            post_replies(issue, nums)
+        elif first == "/edit":
+            m = re.match(r"/edit\s+(\d+)\s+(.+)", text, re.S)
+            if not m:
+                gh.comment(n, "Use: `/edit 2 your reply text`")
+                return
+            meta = gh.read_meta(issue)
+            for it in meta.get("items", []):
+                if it["n"] == int(m.group(1)):
+                    it["reply"] = m.group(2).strip()[:500]
+            body = re.sub(rf"(\*\*{m.group(1)}\.\*\*.*?\nReply: )[^\n]*", lambda x: x.group(1) + m.group(2).strip(),
+                          issue["body"], count=1, flags=re.S)
+            gh.update_issue(n, body=gh.write_meta(body, meta))
+            gh.comment(n, f"Reply {m.group(1)} updated. Approve when ready.")
+        elif first == "/skip":
+            gh.update_issue(n, state="closed", state_reason="not_planned")
+
+
+def cmd_refresh_ig():
+    from . import instagram
+    token, expires = instagram.refresh_token()
+    print(f"::add-mask::{token}")
+    path = os.environ.get("TOKEN_FILE")
+    if path:
+        with open(path, "w") as f:
+            f.write(token)
+    log(f"Instagram token refreshed, valid for {int(expires or 0) // 86400} days")
+
+
+def cmd_trends():
+    cfg = load_config()
+    items = trends.collect(cfg)
+    print(trends.report_markdown(items))
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    {"generate": cmd_generate, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
+     "comments": cmd_comments, "command": cmd_command, "refresh-ig": cmd_refresh_ig,
+     "trends": cmd_trends}.get(cmd, lambda: sys.exit(__doc__))()
+
+
+if __name__ == "__main__":
+    main()
