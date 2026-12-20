@@ -27,7 +27,9 @@ def today():
 
 def build_caption(meta, cfg):
     tags = " ".join(f"#{h}" for h in meta.get("hashtags", []))
-    return f"{meta['title']}\n\n{meta.get('description', '')}\n\n{cfg['channel'].get('call_to_action', '')}\n\n{tags}".strip()
+    cta = cfg["channel"].get("call_to_action", "")
+    parts = [meta["title"], meta.get("description", ""), cta, tags]
+    return "\n\n".join(p for p in parts if p).strip()
 
 
 def video_issue_body(meta):
@@ -64,6 +66,47 @@ def _footage_order(cfg, idea):
     return order
 
 
+def make_video(idea, cfg, work, name):
+    """Voice, footage per beat, render. Returns (file, seconds, clips used)."""
+    audio, words = tts.synthesize(idea["script"], cfg, str(work / "voice"))
+    total = tts.duration(audio) + 0.5
+    beats = idea.get("beats") or [{"text": idea["script"], "visual": q} for q in idea["footage_queries"][:1]]
+    times = video.beat_times(beats, words, total)
+    per_beat = footage.find_for_beats(beats, video.shots_for(times), str(work),
+                                      cfg["channel"]["niche"][:60], _footage_order(cfg, idea))
+    slug = re.sub(r"[^a-z0-9]+", "-", idea["title"].lower()).strip("-")[:40]
+    out_file = str(work / f"{name}-{slug}.mp4")
+    secs = video.render(audio, words, per_beat, cfg, str(work), out_file, beats=beats)
+    return out_file, secs, [c for pool in per_beat for c in pool]
+
+
+def cmd_preview():
+    """Render sample videos without opening review issues (nothing can be posted from them).
+    PREVIEW_TOPIC forces the first video's topic; PREVIEW_COUNT sets how many to make."""
+    cfg, state = load_config(), load_state()
+    n = int(os.environ.get("PREVIEW_COUNT") or 2)
+    items = trends.collect(cfg)
+    ideas = writer.pick_and_write(cfg, items, state.get("used_topics", []),
+                                  topic=os.environ.get("PREVIEW_TOPIC") or None, n=n)
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
+    links = []
+    for k, idea in enumerate(ideas, 1):
+        try:
+            work = OUT / f"preview-{stamp}-{k}"
+            work.mkdir(parents=True, exist_ok=True)
+            out_file, secs, _ = make_video(idea, cfg, work, f"preview-{k}")
+            body = (f"Sample only, not queued for posting.\n\n**Script**\n> {idea['script']}\n\n"
+                    f"Format: {idea.get('format', '')} / hook: {idea.get('hook_style', '')}\n\n"
+                    "Sources:\n" + "\n".join(f"- {s}" for s in idea.get("sources", [])))
+            _, url = gh.create_release_with_asset(f"preview-{stamp}-{k}", f"Preview: {idea['title']}", body, out_file)
+            links.append(url)
+            log(f"PREVIEW {k}: {idea['title']} ({secs:.1f}s) {url}")
+        except Exception as e:  # noqa: BLE001
+            log(f"Preview {k} failed: {e}")
+    if not links:
+        sys.exit("No preview was produced.")
+
+
 def cmd_generate():
     cfg, state = load_config(), load_state()
     gh.ensure_labels()
@@ -78,16 +121,10 @@ def cmd_generate():
         try:
             work = OUT / f"{day}-{k}"
             work.mkdir(parents=True, exist_ok=True)
-            audio, words = tts.synthesize(idea["script"], cfg, str(work / "voice"))
-            needed = math.ceil((tts.duration(audio) + 0.4) / video.CLIP_SECONDS)
-            clips = footage.find_clips(idea["footage_queries"], needed, str(work), cfg["channel"]["niche"][:60],
-                                       _footage_order(cfg, idea))
-            slug = re.sub(r"[^a-z0-9]+", "-", idea["title"].lower()).strip("-")[:40]
-            out_file = str(work / f"{day}-{k}-{slug}.mp4")
-            secs = video.render(audio, words, clips, cfg, str(work), out_file)
+            out_file, secs, clips = make_video(idea, cfg, work, f"{day}-{k}")
             tag = f"v-{day}-{k}-{dt.datetime.now().strftime('%H%M%S')}"
             meta = {**idea, "tag": tag, "seconds": round(secs, 1),
-                    "credits": [c["credit"] for c in clips if c.get("credit")]}
+                    "credits": sorted({c["credit"] for c in clips if c.get("credit")})}
             meta["caption"] = build_caption(meta, cfg)
             _, url = gh.create_release_with_asset(tag, idea["title"], "Draft video awaiting review.", out_file)
             meta["video_url"] = url
@@ -367,7 +404,7 @@ def cmd_trends():
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"generate": cmd_generate, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
+    {"generate": cmd_generate, "preview": cmd_preview, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
      "comments": cmd_comments, "command": cmd_command, "refresh-ig": cmd_refresh_ig,
      "trends": cmd_trends, "check": cmd_check}.get(cmd, lambda: sys.exit(__doc__))()
 
