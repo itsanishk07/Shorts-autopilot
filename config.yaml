@@ -51,6 +51,8 @@ footage:
   # image of exactly what the line says. Add "pixabay"/"pexels" to allow tag-matched stock
   # clips as a last resort (they were often off-topic). Beats with nothing get a title card.
   sources: ["nasa", "commons", "ai"]
+  # Skip an idea when more than this share of its beats found no fitting visual
+  max_empty_beats: 0.4
 
 voice:
   engine: "edge"               # "edge" (free neural voices) or "espeak" (robotic, offline fallback)

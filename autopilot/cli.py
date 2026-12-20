@@ -76,6 +76,10 @@ def make_video(idea, cfg, work, name):
     times = video.beat_times(beats, words, total)
     per_beat = footage.find_for_beats(beats, video.shots_for(times), str(work),
                                       cfg["channel"]["niche"][:60], _footage_order(cfg, idea))
+    empty = sum(1 for pool in per_beat if not pool) / max(1, len(per_beat))
+    if empty > float(cfg.get("footage", {}).get("max_empty_beats", 0.4)):
+        # mostly title cards looks cheap: drop this idea instead of publishing it
+        raise RuntimeError(f"only {1 - empty:.0%} of beats found a fitting visual; skipping this idea")
     slug = re.sub(r"[^a-z0-9]+", "-", idea["title"].lower()).strip("-")[:40]
     out_file = str(work / f"{name}-{slug}.mp4")
     secs = video.render(audio, words, per_beat, cfg, str(work), out_file, beats=beats)
