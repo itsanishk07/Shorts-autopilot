@@ -77,7 +77,7 @@ COMMONS_SKIP = ("logo", "map", "diagram", "chart", "screenshot", "poster", "cove
 FREE_LICENSES = ("public domain", "pd", "cc0", "cc by", "cc-by")
 
 
-def commons(query, per_page=6):
+def commons(query, per_page=6, loose=False):
     """Wikimedia Commons: free-licensed photos that match specific things (Kevlar weave, InSight's
     mole, a tardigrade). Only public domain, CC0, CC BY and CC BY-SA files are used; the author
     and licence go into the video description."""
@@ -129,7 +129,7 @@ def _score(query, d):
     return sum(2 if w in title else 1 for w in words if w in hay)
 
 
-def nasa(query, per_page=6):
+def nasa(query, per_page=6, loose=False):
     """NASA media is public domain. Stills (animated with a smooth camera move) are usually far
     better than NASA's video library, which is full of briefings, so stills are ranked first."""
     out = []
@@ -147,7 +147,7 @@ def nasa(query, per_page=6):
                 continue
             sc = _score(query, d)
             need = min(2, len([w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2]))
-            if sc >= max(1, need):
+            if sc >= (1 if loose else max(1, need)):
                 items.append((sc, item, d))
         items.sort(key=lambda x: -x[0])
         for _, item, d in items[:per_page]:
@@ -250,7 +250,7 @@ def ai_image(prompt, path, seed):
             time.sleep(wait)
         _last_ai[0] = time.time()
         try:
-            r = http("GET", url, headers=headers, timeout=150, retries=1,
+            r = http("GET", url, headers=headers, timeout=90, retries=1,
                      params={"width": 1080, "height": 1920, "model": "flux", "nologo": "true",
                              "seed": seed, "private": "true"})
         except Exception as e:  # noqa: BLE001
@@ -262,7 +262,9 @@ def ai_image(prompt, path, seed):
             if _usable(path, "image"):
                 return {"path": path, "kind": "image", "id": f"ai-{seed}", "credit": "AI-generated (Flux)"}
         elif r is not None:
-            log("AI image:", r.status_code, r.text[:120])
+            log("AI image:", r.status_code, r.headers.get("Content-Type"), r.text[:160])
+            if r.status_code in (401, 403):
+                break
     return None
 
 
@@ -310,6 +312,26 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
             if not c:
                 break
             got.append(c)
+        if not got:
+            # AI unavailable: a loosely related real image (e.g. "Mars surface", "nebula") still beats
+            # an empty card or a random stock clip
+            for q in [beat.get("backup"), beat.get("visual")]:
+                for name in ("nasa", "commons"):
+                    if got or not q or name not in real:
+                        continue
+                    try:
+                        hits = SOURCES[name](q, loose=True)
+                    except Exception as e:  # noqa: BLE001
+                        log(f"{name} search failed: {e}")
+                        hits = []
+                    for c in hits[:3]:
+                        if c["id"] in seen or got:
+                            continue
+                        seen.add(c["id"])
+                        path = os.path.join(workdir, f"b{bi:02d}_l{'.jpg' if c.get('kind') == 'image' else '.mp4'}")
+                        if _download(c, path):
+                            c["path"] = path
+                            got.append(c)
         if not got:
             for name in ("pixabay", "pexels"):
                 if name not in real or got:
