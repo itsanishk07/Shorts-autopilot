@@ -69,7 +69,7 @@ posting:
   # Hands-off mode: a video you have not /approve'd or /reject'ed is posted anyway once it
   # is this many hours old. Set 0 to post only what you approve. Comment replies always
   # need your /approve.
-  auto_post_after_hours: 6
+  auto_post_after_hours: 0     # TEMP: paused until the upgraded videos land; set back to 6
   # YouTube locks API uploads as private until your Google Cloud project passes
   # YouTube's free API audit (SETUP.md step 4). Until then use "manual": the bot
   # posts a ready-to-paste upload kit on the issue and you upload in the YouTube app.
