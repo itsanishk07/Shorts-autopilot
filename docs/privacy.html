@@ -27,7 +27,7 @@
 <h2>4. Storage, retention and deletion</h2>
 <ul>
 <li><strong>Credentials</strong> (OAuth client ID, client secret, refresh token) are stored only as encrypted GitHub Actions secrets in the owner's repository.</li>
-<li><strong>Stored data:</strong> only the IDs of comments already handled, so no comment is processed twice. Comment text is not stored, except in the owner's private review issue for that batch of replies.</li>
+<li><strong>Stored data:</strong> only the IDs of comments already handled, so no comment is processed twice. Comment text, which is already public on YouTube, is not stored anywhere else except in the owner's review issue on GitHub for that batch of replies.</li>
 <li><strong>Retention:</strong> handled comment IDs are kept for at most the most recent 3,000 comments; older IDs are deleted automatically. Review issues are closed once handled and can be deleted by the owner at any time.</li>
 <li><strong>Deletion:</strong> all stored API data is deleted within 7 days of the owner revoking access or stopping use of the tool, or on request. To request deletion, contact us through the Cosmic Pocket YouTube channel.</li>
 <li>Any authorization data is refreshed or deleted in line with YouTube API Services policies, and API data is not kept longer than 30 days without being refreshed.</li>
