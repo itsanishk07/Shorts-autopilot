@@ -3,6 +3,8 @@ import os
 import random
 import re
 import subprocess
+import time
+from urllib.parse import quote
 
 from .common import http, log
 
@@ -144,7 +146,8 @@ def nasa(query, per_page=6):
             if any(s in text for s in NASA_SKIP):
                 continue
             sc = _score(query, d)
-            if sc > 0:
+            need = min(2, len([w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2]))
+            if sc >= max(1, need):
                 items.append((sc, item, d))
         items.sort(key=lambda x: -x[0])
         for _, item, d in items[:per_page]:
@@ -224,29 +227,96 @@ def _usable(path, kind):
         return False
 
 
-def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa", "pixabay", "pexels")):
-    """For each beat, download up to `shots_per_beat[i]` distinct, relevant clips.
-    Returns a list (one entry per beat) of lists of clip dicts with a local "path"."""
+AI_STYLE = ("cinematic still, photorealistic, dramatic low-key lighting, deep shadows, rich detail, "
+            "shot on 35mm anamorphic lens, subtle film grain, muted teal and warm amber palette, "
+            "vertical 9:16 composition, no text, no letters, no watermark, no logo")
+
+
+def ai_image(prompt, path, seed):
+    """Free text-to-image (Pollinations, Flux model). Optional POLLINATIONS_TOKEN raises limits."""
+    url = "https://image.pollinations.ai/prompt/" + quote(f"{prompt}. {AI_STYLE}", safe="")
+    headers = {}
+    if os.environ.get("POLLINATIONS_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['POLLINATIONS_TOKEN']}"
+    for attempt in range(3):
+        try:
+            r = http("GET", url, headers=headers, timeout=150,
+                     params={"width": 1080, "height": 1920, "model": "flux", "nologo": "true",
+                             "seed": seed, "private": "true"})
+        except Exception as e:  # noqa: BLE001
+            log("AI image failed:", e)
+            r = None
+        if r is not None and r.status_code == 200 and r.headers.get("Content-Type", "").startswith("image"):
+            with open(path, "wb") as f:
+                f.write(r.content)
+            if _usable(path, "image"):
+                return {"path": path, "kind": "image", "id": f"ai-{seed}", "credit": "AI-generated (Flux)"}
+        elif r is not None:
+            log("AI image:", r.status_code, r.text[:120])
+        time.sleep(8 * (attempt + 1))
+    return None
+
+
+def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa", "commons", "ai")):
+    """For each beat, collect up to `shots_per_beat[i]` relevant visuals:
+    real public-domain/free photos of the named thing first (NASA, Commons), then an AI-generated
+    cinematic image of exactly what the line says, then (if enabled) tag-matched stock clips.
+    Returns a list (one entry per beat) of lists of clip dicts with a local "path".
+    Beats left empty get a branded title card in video.py."""
+    real = [o for o in order if o in SOURCES]
+    use_ai = "ai" in order
     seen, result = set(), []
     for bi, beat in enumerate(beats):
         want = shots_per_beat[bi]
         got = []
-        for q in [beat.get("visual"), beat.get("backup")]:
-            if not q or len(got) >= want:
-                continue
-            for c in search(q, order)[: want + 4]:
-                if len(got) >= want:
-                    break
-                if c["id"] in seen:
+        if beat.get("real", True):
+            for q in [beat.get("visual"), beat.get("backup")]:
+                if not q or len(got) >= max(1, want - 1 if use_ai and beat.get("image_prompt") else want):
                     continue
-                seen.add(c["id"])
-                ext = ".jpg" if c.get("kind") == "image" else ".mp4"
-                path = os.path.join(workdir, f"b{bi:02d}_{len(got)}{ext}")
-                if _download(c, path):
-                    c["path"] = path
-                    got.append(c)
+                for name in real:
+                    if name in ("pixabay", "pexels"):
+                        continue   # stock is a last resort, below
+                    try:
+                        hits = SOURCES[name](q)
+                    except Exception as e:  # noqa: BLE001
+                        log(f"{name} search failed: {e}")
+                        hits = []
+                    for c in hits[:3]:
+                        if len(got) >= want or c["id"] in seen:
+                            continue
+                        seen.add(c["id"])
+                        ext = ".jpg" if c.get("kind") == "image" else ".mp4"
+                        path = os.path.join(workdir, f"b{bi:02d}_{len(got)}{ext}")
+                        if _download(c, path):
+                            c["path"] = path
+                            got.append(c)
+                    if got:
+                        break
+        framings = ["", "Close-up detail of the same scene. ", "Wide establishing view of the same scene. "]
+        k = 0
+        while use_ai and beat.get("image_prompt") and len(got) < want and k < len(framings):
+            c = ai_image(framings[k] + beat["image_prompt"], os.path.join(workdir, f"b{bi:02d}_ai{k}.jpg"),
+                         1000 + bi * 7 + k)
+            k += 1
+            if not c:
+                break
+            got.append(c)
+        if not got:
+            for name in ("pixabay", "pexels"):
+                if name not in real or got:
+                    continue
+                for c in SOURCES[name](beat.get("visual") or "")[:2]:
+                    if c["id"] in seen:
+                        continue
+                    seen.add(c["id"])
+                    path = os.path.join(workdir, f"b{bi:02d}_s.mp4")
+                    if _download(c, path):
+                        c["path"] = path
+                        got.append(c)
+                        break
         result.append(got)
-    log(f"Footage: {sum(len(r) for r in result)} clips for {len(beats)} beats")
+    log(f"Footage: {sum(len(r) for r in result)} visuals for {len(beats)} beats "
+        f"({sum(1 for r in result for c in r if c['id'].startswith('ai-'))} AI)")
     return result
 
 

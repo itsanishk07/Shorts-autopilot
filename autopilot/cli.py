@@ -61,8 +61,8 @@ def video_issue_body(meta):
 
 # ------------------------------------------------------------------ generate
 def _footage_order(cfg, idea):
-    order = list(cfg.get("footage", {}).get("sources", ["nasa", "commons", "pixabay", "pexels"]))
-    if str(idea.get("visual_source", "")).lower() == "stock" and "nasa" in order:
+    order = list(cfg.get("footage", {}).get("sources", ["nasa", "commons", "ai"]))
+    if str(idea.get("visual_source", "")).lower() != "nasa" and "nasa" in order:
         order.remove("nasa")
         order.append("nasa")
     return order

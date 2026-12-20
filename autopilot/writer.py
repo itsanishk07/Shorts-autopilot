@@ -72,6 +72,12 @@ a photo library really has. Use 1-3 plain concrete nouns, the way a photo is cap
 and instrument names. No verbs, no adjectives like "cinematic", no abstract ideas, no jargon
 that a photo would never be tagged with. Never ask for cartoons, illustrations, film or game
 footage, or people's faces. "backup" is a broader query for the same beat ("Mars surface").
+Also write an "image_prompt" for every beat: one vivid sentence describing a photorealistic,
+cinematic shot that shows exactly what the line says (subject, setting, camera angle, light),
+e.g. "extreme macro of a steel knife edge pressing slowly into glossy dark liquid, side light".
+Never describe film or game characters, logos, real people, or text in the image. Set "real"
+to true only when the beat names a specific real thing that has real photos (a spacecraft,
+planet, instrument, place); otherwise false so the AI image is used.
 
 Return JSON: a list of {n} objects with keys
   "title": YouTube title under 60 characters that creates curiosity without lying, no emojis,
@@ -81,6 +87,8 @@ Return JSON: a list of {n} objects with keys
   "beats": list of 6-9 objects {{"text": the spoken words for this beat,
             "visual": footage search query (1-4 concrete words),
             "backup": broader footage query,
+            "image_prompt": cinematic photoreal image description for this beat,
+            "real": true or false,
             "kicker": optional 1-3 word on-screen label for a key number or name in this beat
                       (e.g. "250,000 DOORS", "0.1 MM", "NIRSPEC"); use on 2-4 beats only, else ""}},
   "description": 2 sentences for the video description that add a fact not in the video and
@@ -103,7 +111,8 @@ scripts as JSON. Improve each one so it would hold an adult viewer to the final 
 - Check every fact and comparison; remove or correct anything not strictly true.
 - Remove any call to action, sign-off or channel mention. The last line must be at most 10
   words and should loop back into the hook.
-- Keep the same JSON schema, keys and number of videos. Keep "visual", "backup" and "kicker"
+- Keep the same JSON schema, keys and number of videos. Keep "visual", "backup", "image_prompt",
+  "real" and "kicker"
   aligned with the beat they belong to; improve visual queries if they would not literally
   show the beat.
 
@@ -131,6 +140,8 @@ def _beats(idea):
         if text:
             beats.append({"text": text, "visual": str(b.get("visual") or "").strip(),
                           "backup": str(b.get("backup") or "").strip(),
+                          "image_prompt": str(b.get("image_prompt") or "").strip()[:400],
+                          "real": b.get("real") not in (False, "false", "False", 0),
                           "kicker": str(b.get("kicker") or "").strip()[:28]})
     return beats
 
