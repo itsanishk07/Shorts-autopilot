@@ -21,8 +21,22 @@ def _check(r, what):
     return r.json()
 
 
+_PID = None
+
+
 def page_id():
-    return env("FACEBOOK_PAGE_ID").strip()
+    """With a Page token, the token itself tells us the real Page id (the profile.php id can differ)."""
+    global _PID
+    if _PID:
+        return _PID
+    tok = os.environ.get("FACEBOOK_PAGE_TOKEN", "").strip()
+    if tok:
+        r = http("GET", f"{GRAPH}/me", params={"fields": "id,name", "access_token": tok})
+        if r.status_code == 200 and r.json().get("id"):
+            _PID = r.json()["id"]
+            return _PID
+    _PID = env("FACEBOOK_PAGE_ID").strip()
+    return _PID
 
 
 def page_token():
