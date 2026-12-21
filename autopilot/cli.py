@@ -564,6 +564,17 @@ def cmd_stats():
         snap["Instagram"] = row
     except Exception as e:  # noqa: BLE001
         log("Instagram stats failed:", str(e)[:200])
+    if os.environ.get("FACEBOOK_PAGE_ID"):
+        try:
+            from . import facebook
+            tok = facebook.page_token()
+            pg = http("GET", f"{facebook.GRAPH}/{facebook.page_id()}",
+                      params={"fields": "followers_count", "access_token": tok}).json()
+            vids = http("GET", f"{facebook.GRAPH}/{facebook.page_id()}/video_reels",
+                        params={"fields": "id", "limit": 100, "access_token": tok}).json().get("data", [])
+            snap["Facebook"] = {"followers": int(pg.get("followers_count", 0) or 0), "posts": len(vids), "views": 0}
+        except Exception as e:  # noqa: BLE001
+            log("Facebook stats failed:", str(e)[:200])
     if not snap:
         return
     path = ROOT / "state" / "stats.json"
