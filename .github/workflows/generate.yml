@@ -1,7 +1,7 @@
 name: 1. Daily trends + make videos
 on:
   schedule:
-    - cron: "0 23 * * *"       # 23:00 UTC = 3:00 AM Dubai. Videos wait for your /approve by morning.
+    - cron: "0 21 * * *"       # 21:00 UTC = 1:00 AM Dubai. Videos are on the Growth desk by about 2:30 AM, approve by 4:15 AM.
   workflow_dispatch: {}
 permissions:
   contents: write
