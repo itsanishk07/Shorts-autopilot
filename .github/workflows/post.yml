@@ -1,10 +1,10 @@
 name: 2. Post approved video
 on:
   schedule:
-    # Two slots a day (UTC). 14:30 UTC = 8pm India / 9:30am US East.
-    # 23:30 UTC = 6:30pm US East / 5am India. Change to suit your audience.
+    # Two slots a day (UTC). Main slot 00:30 UTC = 4:30 AM Dubai = 7:30 PM US East / 4:30 PM US West,
+    # the evening peak for Shorts and Reels. Second slot 14:30 UTC = 6:30 PM Dubai = 9:30 AM US East / 8 PM India.
+    - cron: "30 0 * * *"
     - cron: "30 14 * * *"
-    - cron: "30 23 * * *"
   workflow_dispatch:
     inputs:
       issue:
