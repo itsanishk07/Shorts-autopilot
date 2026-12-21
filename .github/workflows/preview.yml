@@ -2,7 +2,7 @@ name: Preview sample videos
 # Renders sample Shorts as prereleases only. No review issue is opened, so nothing
 # from this workflow can ever be posted. Runs when this file changes on a claude/* branch,
 # or by hand (Actions tab > Preview sample videos > Run workflow).
-# Last trigger: picture gaps filled (run 4).
+# Last trigger: skip topics with no pictures of their own (run 5).
 on:
   push:
     branches: ["claude/**"]

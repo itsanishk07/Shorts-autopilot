@@ -80,7 +80,8 @@ def make_video(idea, cfg, work, name):
     times = video.beat_times(beats, words, total)
     per_beat = footage.find_for_beats(beats, video.shots_for(times), str(work),
                                       cfg["channel"]["niche"][:60], _footage_order(cfg, idea), cfg=cfg)
-    empty = sum(1 for pool in per_beat if not pool) / max(1, len(per_beat))
+    # a beat only "has a picture" if it found its own; borrowed pictures don't count
+    empty = sum(1 for pool in per_beat if not any(not c.get("filled") for c in pool)) / max(1, len(per_beat))
     if empty > float(cfg.get("footage", {}).get("max_empty_beats", 0.4)):
         # mostly title cards looks cheap: drop this idea instead of publishing it
         raise RuntimeError(f"only {1 - empty:.0%} of beats found a fitting visual; skipping this idea")
@@ -160,7 +161,7 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
     plan = {"items": items, "brief": brief, "music": music, "picked": final[:n], "dropped": dropped, "guidance": guidance,
             "issue": issue}
     log(f"Team: {len(ideas)} written, {len(final)} passed the critic, producing {len(final[:n])}")
-    return final[:n], plan
+    return final, plan   # ranked; callers produce until n videos succeed (a topic with no usable pictures is skipped)
 
 
 def plan_markdown(plan, made):
@@ -197,6 +198,8 @@ def cmd_preview():
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
     links = []
     for k, idea in enumerate(ideas, 1):
+        if len(links) >= n:
+            break
         try:
             work = OUT / f"preview-{stamp}-{k}"
             work.mkdir(parents=True, exist_ok=True)
@@ -226,6 +229,8 @@ def cmd_generate():
     labels = ["video", "pending-review"] if cfg["posting"].get("require_approval", True) else ["video", "approved"]
     made, made_list = 0, []
     for k, idea in enumerate(ideas, 1):
+        if made >= n:
+            break
         try:
             work = OUT / f"{day}-{k}"
             work.mkdir(parents=True, exist_ok=True)

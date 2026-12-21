@@ -443,6 +443,7 @@ def _fill_gaps(result, spares, workdir, seen):
     """Beats with no picture of their own (abstract lines like "NASA asked companies") get an
     on-topic picture the editor approved elsewhere, else a fresh crop of the nearest beat's picture,
     so the video never sits on a black title card for long."""
+    reused = set()
     for bi, got in enumerate(result):
         if got:
             continue
@@ -454,13 +455,16 @@ def _fill_gaps(result, spares, workdir, seen):
             path = os.path.join(workdir, f"b{bi:02d}_spare.jpg")
             if _download(c, path):
                 c["path"] = path
+                c["filled"] = True
                 got.append(c)
         if not got:
             near = sorted((abs(j - bi), j) for j, r in enumerate(result) if r and j != bi)
             for _, j in near:
-                stills = [c for c in result[j] if c.get("kind") == "image" and not c.get("reused")]
+                stills = [c for c in result[j] if c.get("kind") == "image" and not c.get("filled")
+                          and c["id"] not in reused]
                 if stills:
-                    got.append(dict(stills[-1], reused=True, id=stills[-1]["id"] + f"-r{bi}"))
+                    reused.add(stills[-1]["id"])   # each picture is borrowed at most once
+                    got.append(dict(stills[-1], filled=True, id=stills[-1]["id"] + f"-r{bi}"))
                     break
         if got:
             log(f"Beat {bi + 1}: filled with an on-topic picture from elsewhere in the video")
