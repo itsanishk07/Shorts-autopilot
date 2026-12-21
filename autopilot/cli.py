@@ -521,11 +521,51 @@ def cmd_trends():
     print(trends.report_markdown(items))
 
 
+def cmd_stats():
+    """Snapshot followers, posts and views per platform into state/stats.json (Dubai date).
+    The Growth desk dashboard copies these rows into its daily log."""
+    import datetime as _dt
+    import json
+    from zoneinfo import ZoneInfo
+    from . import instagram
+    cfg = load_config()
+    day = _dt.datetime.now(ZoneInfo("Asia/Dubai")).date().isoformat()
+    snap = {}
+    try:
+        handle = cfg["channel"].get("youtube_handle", "").lstrip("@")
+        r = http("GET", "https://www.googleapis.com/youtube/v3/channels",
+                 params={"part": "statistics", "forHandle": handle, "key": env("YOUTUBE_API_KEY")})
+        st = r.json()["items"][0]["statistics"]
+        snap["YouTube"] = {"followers": int(st.get("subscriberCount", 0)), "posts": int(st.get("videoCount", 0)),
+                           "views": int(st.get("viewCount", 0))}
+    except Exception as e:  # noqa: BLE001
+        log("YouTube stats failed:", str(e)[:200])
+    try:
+        uid = instagram.user_id()
+        me = instagram._get(uid, fields="followers_count,media_count")
+        row = {"followers": int(me.get("followers_count", 0)), "posts": int(me.get("media_count", 0))}
+        views = 0
+        for m in instagram._try(f"{uid}/media", fields="id,media_type", limit=100).get("data", []):
+            ins = instagram._try(f"{m['id']}/insights", metric="views").get("data", [])
+            views += sum(int((v.get("values") or [{}])[0].get("value", 0)) for v in ins)
+        row["views"] = views
+        snap["Instagram"] = row
+    except Exception as e:  # noqa: BLE001
+        log("Instagram stats failed:", str(e)[:200])
+    if not snap:
+        return
+    path = ROOT / "state" / "stats.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    data[day] = snap
+    path.write_text(json.dumps(dict(sorted(data.items())[-400:]), indent=1), encoding="utf-8")
+    log("Stats:", json.dumps(snap))
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     {"generate": cmd_generate, "preview": cmd_preview, "chat": cmd_chat, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
      "comments": cmd_comments, "command": cmd_command, "refresh-ig": cmd_refresh_ig,
-     "trends": cmd_trends, "check": cmd_check}.get(cmd, lambda: sys.exit(__doc__))()
+     "trends": cmd_trends, "check": cmd_check, "stats": cmd_stats}.get(cmd, lambda: sys.exit(__doc__))()
 
 
 if __name__ == "__main__":
