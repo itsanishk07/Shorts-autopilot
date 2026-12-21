@@ -242,10 +242,18 @@ _ai_off = [False]   # set after a failure so one bad provider does not stall the
 AI_GAP = float(os.environ.get("AI_IMAGE_GAP_SECONDS") or 46)   # anonymous free tier: 1 image / 45 s
 
 
+def _clean_secret(name, pattern=r"[A-Za-z0-9_\-]{20,}"):
+    """Pasted secrets sometimes pick up a line break or the text around them: keep the longest
+    token-like piece (letters, digits, - and _)."""
+    import re
+    parts = re.findall(pattern, os.environ.get(name) or "")
+    return max(parts, key=len) if parts else ""
+
+
 def cloudflare_image(prompt, path, seed):
     """Cloudflare Workers AI free allowance (10,000 neurons/day, roughly a few hundred images).
     Needs CF_ACCOUNT_ID and CF_API_TOKEN secrets (SETUP.md, optional step)."""
-    acct, token = os.environ.get("CF_ACCOUNT_ID"), os.environ.get("CF_API_TOKEN")
+    acct, token = _clean_secret("CF_ACCOUNT_ID", r"\b[0-9a-f]{32}\b"), _clean_secret("CF_API_TOKEN")
     if not (acct and token):
         return None
     model = os.environ.get("CF_IMAGE_MODEL") or "@cf/black-forest-labs/flux-1-schnell"

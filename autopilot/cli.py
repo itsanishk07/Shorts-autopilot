@@ -151,7 +151,7 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
         # not enough passed: promote the best near-misses rather than make nothing today
         spare = sorted([d for d in dropped if float(d[1].get("overall") or 0) >= floor],
                        key=lambda d: -float(d[1].get("overall") or 0))
-        for idea, rev in spare[: n - len(final)]:
+        for idea, rev in spare[: n - len(final) + 2]:   # +2 backups in case a topic has no pictures
             rev["note"] = (rev.get("note") or "") + " (below the critic's bar, made as the best available)"
             idea["review"], idea["music"] = rev, agents.music_for(music, idea["title"])
             idea["ig_sound"] = music.get("instagram_sound_tip") or ""
