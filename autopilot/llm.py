@@ -7,13 +7,14 @@ import time
 from .common import env, http, log
 
 
-def _claude(prompt, cfg, want_json):
+def _claude(prompt, cfg, want_json, role=None):
     """Claude via the official Anthropic SDK (only used when ANTHROPIC_API_KEY is set)."""
     import anthropic
     client = anthropic.Anthropic()
     model = cfg["llm"].get("claude_model", "claude-sonnet-5-5")
     text_prompt = prompt + ("\n\nReturn only valid JSON, with no other text." if want_json else "")
-    with client.messages.stream(model=model, max_tokens=32000,
+    effort = (cfg["llm"].get("effort") or {}).get(role or "", "medium")
+    with client.messages.stream(model=model, max_tokens=32000, output_config={"effort": effort},
                                 messages=[{"role": "user", "content": text_prompt}]) as stream:
         msg = stream.get_final_message()
     if msg.stop_reason == "refusal":
@@ -29,7 +30,7 @@ def generate(prompt, cfg, want_json=True, temperature=0.9, role=None):
     provider = (cfg["llm"].get("roles") or {}).get(role or "", cfg["llm"].get("provider", "gemini"))
     if provider == "claude" and os.environ.get("ANTHROPIC_API_KEY"):
         try:
-            return _claude(prompt, cfg, want_json)
+            return _claude(prompt, cfg, want_json, role)
         except Exception as e:  # noqa: BLE001  fall back to the free model rather than lose the day
             log(f"Claude failed for {role}, using Gemini instead:", str(e)[:300])
     model = cfg["llm"].get("model", "gemini-flash-latest")
@@ -74,3 +75,36 @@ def parse_json(text):
             return json.loads(m.group(1))
         log("Could not parse LLM JSON:", text[:400])
         raise
+
+
+def pick_images(beat_text, thumbs, cfg):
+    """Picture editor: a cheap Claude vision model ranks candidate thumbnails (JPEG bytes) by how
+    literally they show the spoken line. Returns indices of fitting images, best first; None when
+    unavailable (caller keeps its own order)."""
+    if not os.environ.get("ANTHROPIC_API_KEY") or not thumbs:
+        return None
+    import base64
+    import anthropic
+    content = []
+    for i, b in enumerate(thumbs):
+        content.append({"type": "text", "text": f"Image {i}:"})
+        content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                                    "data": base64.standard_b64encode(b).decode()}})
+    content.append({"type": "text", "text": (
+        f'A narrator says: "{beat_text}"\n'
+        "Which images would a careful documentary editor put on screen during this line? An image "
+        "fits only if it clearly shows the thing being talked about (the right object, place or "
+        "event), not just something from the same field. Reject charts, diagrams with text, logos, "
+        "posters, people's faces unless the line is about that person, and anything misleading. "
+        'Return only JSON: {"fit": [indices of fitting images, best first]}')})
+    try:
+        client = anthropic.Anthropic()
+        msg = client.messages.create(model=cfg["llm"].get("vision_model", "claude-haiku-5-5"), max_tokens=2000,
+                                     output_config={"effort": "low"},
+                                     messages=[{"role": "user", "content": content}])
+        text = "".join(b.text for b in msg.content if b.type == "text")
+        fit = parse_json(text).get("fit", [])
+        return [int(i) for i in fit if 0 <= int(i) < len(thumbs)]
+    except Exception as e:  # noqa: BLE001
+        log("Picture editor unavailable:", str(e)[:200])
+        return None

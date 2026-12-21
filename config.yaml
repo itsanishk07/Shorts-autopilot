@@ -87,6 +87,13 @@ llm:
     music_scout: "gemini"
     writer: "claude"
     critic: "claude"
+  # How hard Claude thinks per agent (low / medium / high). Lower = cheaper.
+  effort:
+    writer: "medium"
+    critic: "low"
+    chief_of_staff: "low"
+  # Picture editor: checks every candidate image against the spoken line (fractions of a cent).
+  vision_model: "claude-haiku-5-5"
   model: "gemini-flash-latest" # change if Google renames it; any free Flash model works
 
 posting:
@@ -107,7 +114,7 @@ posting:
 
 team:
   critic_pass_score: 7.5       # scripts below this get one rewrite, then are dropped
-  ideas_to_write: 4            # writer drafts this many; the best that pass become today's videos
+  ideas_to_write: 5            # writer drafts this many; the best that pass become today's videos
 
 comments:
   enabled: true

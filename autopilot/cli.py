@@ -79,7 +79,7 @@ def make_video(idea, cfg, work, name):
     beats = idea.get("beats") or [{"text": idea["script"], "visual": q} for q in idea["footage_queries"][:1]]
     times = video.beat_times(beats, words, total)
     per_beat = footage.find_for_beats(beats, video.shots_for(times), str(work),
-                                      cfg["channel"]["niche"][:60], _footage_order(cfg, idea))
+                                      cfg["channel"]["niche"][:60], _footage_order(cfg, idea), cfg=cfg)
     empty = sum(1 for pool in per_beat if not pool) / max(1, len(per_beat))
     if empty > float(cfg.get("footage", {}).get("max_empty_beats", 0.4)):
         # mostly title cards looks cheap: drop this idea instead of publishing it

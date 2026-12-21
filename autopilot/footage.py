@@ -6,6 +6,7 @@ import subprocess
 import time
 from urllib.parse import quote
 
+from . import llm
 from .common import http, log
 
 
@@ -104,7 +105,9 @@ def commons(query, per_page=6, loose=False):
         if keys and not (keys & set(re.findall(r"[a-z0-9]+", title + " " + desc[:300]))):
             continue
         artist = re.sub(r"<[^>]+>", "", meta.get("Artist", {}).get("value") or "unknown").strip()[:60]
-        out.append({"url": info.get("thumburl") or info["url"], "kind": "image", "id": f"commons-{p['pageid']}",
+        big = info.get("thumburl") or info["url"]
+        out.append({"url": big, "thumb": re.sub(r"/\d+px-", "/400px-", big) if "px-" in big else big,
+                    "kind": "image", "id": f"commons-{p['pageid']}",
                     "credit": f"Wikimedia Commons / {artist} ({meta.get('LicenseShortName', {}).get('value', '')})"})
         if len(out) >= per_page:
             break
@@ -163,10 +166,12 @@ def nasa(query, per_page=6, loose=False):
                              for f in files if f.lower().endswith(suf)), None)
                 if pick and pick.lower().endswith(".tif"):
                     pick = next((f for f in files if f.endswith("~large.jpg")), None)
+            thumb = next((f for suf in ("~thumb.jpg", "~small.jpg", "~medium.jpg")
+                          for f in files if f.endswith(suf)), None)
             if pick:
-                out.append({"url": pick.replace("http://", "https://").replace(" ", "%20"),
-                            "credit": "NASA", "kind": media, "id": f"nasa-{d.get('nasa_id', pick)}",
-                            "title": d.get("title", "")})
+                fix = lambda u: u.replace("http://", "https://").replace(" ", "%20") if u else None  # noqa: E731
+                out.append({"url": fix(pick), "thumb": fix(thumb), "credit": "NASA", "kind": media,
+                            "id": f"nasa-{d.get('nasa_id', pick)}", "title": d.get("title", "")})
         if len(out) >= per_page:
             break
     return out
@@ -309,7 +314,55 @@ def pollinations_image(prompt, path, seed):
     return None
 
 
-def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa", "commons", "ai")):
+def _thumb_bytes(c):
+    """Small JPEG of a candidate for the picture editor."""
+    try:
+        r = http("GET", c.get("thumb") or c["url"], timeout=30, retries=1,
+                 headers={"User-Agent": "ShortsAutopilot/1.0 (open-source video bot)"})
+        if r.status_code != 200 or not r.headers.get("Content-Type", "").startswith("image"):
+            return None
+        from io import BytesIO
+        from PIL import Image
+        im = Image.open(BytesIO(r.content)).convert("RGB")
+        im.thumbnail((512, 512))
+        buf = BytesIO()
+        im.save(buf, "JPEG", quality=80)
+        return buf.getvalue()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _choose(cands, beat, limit, workdir, bi, seen, cfg):
+    """Let the picture editor rank candidates against the spoken line, then download the best."""
+    stills = [c for c in cands if c.get("kind") == "image"]
+    order = cands
+    if cfg is not None and stills:
+        thumbs, idx = [], []
+        for i, c in enumerate(stills[:8]):
+            b = _thumb_bytes(c)
+            if b:
+                thumbs.append(b)
+                idx.append(i)
+        fit = llm.pick_images(beat.get("text", ""), thumbs, cfg)
+        if fit is not None:
+            order = [stills[idx[i]] for i in fit]
+            log(f"Picture editor: {len(order)}/{len(thumbs)} fit \"{beat.get('text', '')[:50]}\"")
+    got = []
+    for c in order:
+        if len(got) >= limit:
+            break
+        if c["id"] in seen:
+            continue
+        seen.add(c["id"])
+        ext = ".jpg" if c.get("kind") == "image" else ".mp4"
+        path = os.path.join(workdir, f"b{bi:02d}_{len(got)}{ext}")
+        if _download(c, path):
+            c["path"] = path
+            got.append(c)
+    return got
+
+
+def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa", "commons", "ai"), cfg=None):
     """For each beat, collect up to `shots_per_beat[i]` relevant visuals:
     real public-domain/free photos of the named thing first (NASA, Commons), then an AI-generated
     cinematic image of exactly what the line says, then (if enabled) tag-matched stock clips.
@@ -322,28 +375,19 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
         want = shots_per_beat[bi]
         got = []
         if beat.get("real", True):
+            limit = max(1, want - 1 if use_ai and beat.get("image_prompt") else want)
+            cands = []
             for q in [beat.get("visual"), beat.get("backup")]:
-                if not q or len(got) >= max(1, want - 1 if use_ai and beat.get("image_prompt") else want):
-                    continue
                 for name in real:
-                    if name in ("pixabay", "pexels"):
+                    if not q or name in ("pixabay", "pexels") or len(cands) >= 8:
                         continue   # stock is a last resort, below
                     try:
                         hits = SOURCES[name](q)
                     except Exception as e:  # noqa: BLE001
                         log(f"{name} search failed: {e}")
                         hits = []
-                    for c in hits[:3]:
-                        if len(got) >= want or c["id"] in seen:
-                            continue
-                        seen.add(c["id"])
-                        ext = ".jpg" if c.get("kind") == "image" else ".mp4"
-                        path = os.path.join(workdir, f"b{bi:02d}_{len(got)}{ext}")
-                        if _download(c, path):
-                            c["path"] = path
-                            got.append(c)
-                    if got:
-                        break
+                    cands += [c for c in hits[:4] if c["id"] not in seen and c["id"] not in {x["id"] for x in cands}]
+            got += _choose(cands, beat, limit, workdir, bi, seen, cfg)
         framings = ["", "Close-up detail of the same scene. "]
         k = 0
         while use_ai and beat.get("image_prompt") and len(got) < want and k < len(framings):
@@ -356,23 +400,18 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
         if not got:
             # AI unavailable: a loosely related real image (e.g. "Mars surface", "nebula") still beats
             # an empty card or a random stock clip
+            cands = []
             for q in [beat.get("backup"), beat.get("visual")]:
                 for name in ("nasa", "commons"):
-                    if got or not q or name not in real:
+                    if not q or name not in real or len(cands) >= 8:
                         continue
                     try:
                         hits = SOURCES[name](q, loose=True)
                     except Exception as e:  # noqa: BLE001
                         log(f"{name} search failed: {e}")
                         hits = []
-                    for c in hits[:3]:
-                        if c["id"] in seen or got:
-                            continue
-                        seen.add(c["id"])
-                        path = os.path.join(workdir, f"b{bi:02d}_l{'.jpg' if c.get('kind') == 'image' else '.mp4'}")
-                        if _download(c, path):
-                            c["path"] = path
-                            got.append(c)
+                    cands += [c for c in hits[:4] if c["id"] not in seen and c["id"] not in {x["id"] for x in cands}]
+            got += _choose(cands, beat, 1, workdir, bi, seen, cfg)
         if not got:
             for name in ("pixabay", "pexels"):
                 if name not in real or got:
