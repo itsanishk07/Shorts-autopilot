@@ -1,5 +1,5 @@
 name: Preview sample videos
-# Tip: set the repository variable PREVIEW_TOPIC to force the first sample topic.
+# Tip: set the repository variable PREVIEW_TOPIC to force the first sample topic (Claude run).
 # Renders sample Shorts as prereleases only. Runs on a claude/* branch when this file changes.
 # Renders sample Shorts as prereleases only. No review issue is opened, so nothing
 # from this workflow can ever be posted. Runs when the video engine changes on a
