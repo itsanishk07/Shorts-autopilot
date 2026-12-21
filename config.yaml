@@ -27,7 +27,11 @@ channel:
 trends:
   # Google Trends daily trending searches (free RSS, no key)
   google_trends_geo: ["US", "IN", "GB"]
-  # Subreddits that fit the niche (public RSS, no key)
+  # Google News searches for the last 2 days (free RSS, no key)
+  news_queries: ["NASA discovery", "space telescope", "sci-fi movie", "sci-fi series", "video game release", "astronomers"]
+  wikipedia_top: true          # Wikipedia's most-read pages yesterday (films, shows, games spiking now)
+  steam: true                  # Steam top sellers and new releases
+  # Subreddits that fit the niche (public RSS, no key; Reddit often blocks GitHub's servers)
   subreddits: ["space", "astronomy", "nasa", "Astronomy_News", "askscience", "todayilearned", "scifi", "movies", "television", "gaming", "Games", "printSF"]
   # YouTube most-popular chart (needs YOUTUBE_API_KEY). Category ids:
   # 0=all 22=People&Blogs 24=Entertainment 27=Education 28=Science&Tech
