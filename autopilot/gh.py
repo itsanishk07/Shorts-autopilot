@@ -95,3 +95,13 @@ def read_meta(issue):
 def write_meta(body, meta):
     blob = "<!-- autopilot:" + json.dumps(meta, ensure_ascii=False).replace("-->", "--\\u003e") + " -->"
     return META_RE.sub(lambda _: blob, body) if META_RE.search(body) else body + "\n\n" + blob
+
+
+def ensure_label(name, color):
+    have = {l["name"] for l in call("GET", f"/repos/{repo()}/labels?per_page=100")}
+    if name not in have:
+        call("POST", f"/repos/{repo()}/labels", json={"name": name, "color": color})
+
+
+def comments(number, limit=100):
+    return call("GET", f"/repos/{repo()}/issues/{number}/comments?per_page={limit}")
