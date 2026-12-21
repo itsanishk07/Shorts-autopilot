@@ -4,7 +4,49 @@ import os
 import re
 import time
 
-from .common import env, http, log
+from .common import ROOT, env, http, log
+
+# US dollars per million tokens (input, output), from Anthropic's price list
+PRICES = {"claude-sonnet-5-5": (2.0, 10.0), "claude-haiku-5-5": (0.10, 0.50), "claude-opus-5-5": (4.0, 20.0)}
+_usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "usd": 0.0, "images": 0}
+
+
+def record_usage(model, usage):
+    """Add one Claude call to today's spend, saved by save_usage() at the end of the run."""
+    pin, pout = PRICES.get(model, (2.0, 10.0))
+    i, o = int(getattr(usage, "input_tokens", 0) or 0), int(getattr(usage, "output_tokens", 0) or 0)
+    _usage["calls"] += 1
+    _usage["input_tokens"] += i
+    _usage["output_tokens"] += o
+    _usage["usd"] += (i * pin + o * pout) / 1e6
+
+
+def count_image():
+    _usage["images"] += 1
+
+
+def save_usage():
+    """Merge this run's spend into state/usage.json, one entry per Dubai date (the owner's time zone).
+    The daily-run and Chief of Staff workflows commit it; the dashboard shows it."""
+    if not _usage["calls"] and not _usage["images"]:
+        return
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    day = dt.datetime.now(ZoneInfo("Asia/Dubai")).date().isoformat()
+    path = ROOT / "state" / "usage.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    row = data.setdefault(day, {"calls": 0, "input_tokens": 0, "output_tokens": 0, "usd": 0.0, "images": 0})
+    for k, v in _usage.items():
+        row[k] = round(row.get(k, 0) + v, 4) if k == "usd" else row.get(k, 0) + v
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(dict(sorted(data.items())[-120:]), indent=1), encoding="utf-8")
+    log(f"Spend this run: ${_usage['usd']:.3f} ({_usage['calls']} Claude calls, {_usage['images']} AI images)")
+    for k in _usage:
+        _usage[k] = 0
+
+
+import atexit  # noqa: E402
+atexit.register(save_usage)
 
 
 def _claude(prompt, cfg, want_json, role=None):
@@ -21,6 +63,7 @@ def _claude(prompt, cfg, want_json, role=None):
         raise RuntimeError("Claude declined this request")
     text = "".join(b.text for b in msg.content if b.type == "text")
     log(f"Claude {model}: {msg.usage.input_tokens} in / {msg.usage.output_tokens} out tokens")
+    record_usage(model, msg.usage)
     return parse_json(text) if want_json else text.strip()
 
 
@@ -99,9 +142,11 @@ def pick_images(beat_text, thumbs, cfg):
         'Return only JSON: {"fit": [indices of fitting images, best first]}')})
     try:
         client = anthropic.Anthropic()
-        msg = client.messages.create(model=cfg["llm"].get("vision_model", "claude-haiku-5-5"), max_tokens=2000,
+        vmodel = cfg["llm"].get("vision_model", "claude-haiku-5-5")
+        msg = client.messages.create(model=vmodel, max_tokens=2000,
                                      output_config={"effort": "low"},
                                      messages=[{"role": "user", "content": content}])
+        record_usage(vmodel, msg.usage)
         text = "".join(b.text for b in msg.content if b.type == "text")
         fit = parse_json(text).get("fit", [])
         return [int(i) for i in fit if 0 <= int(i) < len(thumbs)]
