@@ -60,8 +60,8 @@ footage:
 
 voice:
   engine: "edge"               # "edge" (free neural voices) or "espeak" (robotic, offline fallback)
-  voice: "en-US-AndrewMultilingualNeural"   # warm, natural narrator
-  fallback_voices: ["en-US-BrianMultilingualNeural", "en-US-AndrewNeural"]
+  voice: "en-US-BrianMultilingualNeural"    # warm, natural narrator (Andrew Multilingual kept failing)
+  fallback_voices: ["en-US-AndrewMultilingualNeural", "en-US-AndrewNeural"]
   rate: "+6%"
   pitch: "-2Hz"
 

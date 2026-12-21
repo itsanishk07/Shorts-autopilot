@@ -92,9 +92,13 @@ def wikipedia_top(limit):
     """What the world is reading on Wikipedia yesterday: catches films, shows, games and
     space events that are spiking right now. Free, no key."""
     from datetime import datetime, timedelta, timezone
-    d = datetime.now(timezone.utc) - timedelta(days=1)
-    r = http("GET", f"https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/"
-                    f"{d:%Y/%m/%d}", headers={"User-Agent": "ShortsAutopilot/1.0 (open-source video bot)"})
+    for back in (1, 2):   # yesterday's list appears a few hours after midnight UTC
+        d = datetime.now(timezone.utc) - timedelta(days=back)
+        r = http("GET", f"https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/"
+                        f"{d:%Y/%m/%d}", headers={"User-Agent": "ShortsAutopilot/1.0 (open-source video bot)"},
+                 retries=1)
+        if r.status_code == 200:
+            break
     if r.status_code != 200:
         log("Wikipedia top:", r.status_code)
         return []
