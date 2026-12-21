@@ -44,7 +44,7 @@ trends:
 content:
   videos_per_day: 3            # make one spare so you can reject one and still post 2
   target_seconds: 38           # Shorts must be under 3 min; 30-45s performs best
-  editor_pass: true            # a second LLM pass edits every script (hook, pacing, facts)
+  editor_pass: false           # extra LLM edit pass; off because the Critic + one rewrite does this job
   hashtags_max: 5
   mark_as_ai_altered: true     # videos use photoreal AI-generated stills, so disclose them to YouTube
 
@@ -114,6 +114,7 @@ posting:
 
 team:
   critic_pass_score: 7.5       # scripts below this get one rewrite, then are dropped
+  critic_floor: 7.0            # if too few pass, the best scripts at or above this are still made
   ideas_to_write: 5            # writer drafts this many; the best that pass become today's videos
 
 comments:

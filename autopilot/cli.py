@@ -118,6 +118,7 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
         reviews = [{"verdict": "pass", "overall": None, "note": "critic unavailable"} for _ in ideas]
     final, dropped = [], []
     for idea, rev in zip(ideas, reviews):
+        log(f"Critic: {rev.get('overall')}/10 {rev.get('verdict')} - {idea.get('title')} - {rev.get('note', '')[:160]}")
         if rev.get("verdict") == "revise":
             fixed = agents.revise(cfg, idea, rev.get("fixes", []))
             if fixed:
@@ -131,7 +132,8 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
                     rev2["note"] = (rev2.get("note") or "") + " (rewritten once after the first review)"
                     idea, rev = fixed, rev2
                 else:
-                    dropped.append((idea, rev2))
+                    better = (fixed, rev2) if float(rev2.get("overall") or 0) >= float(rev.get("overall") or 0) else (idea, rev)
+                    dropped.append(better)
                     continue
             else:
                 dropped.append((idea, rev))
@@ -143,6 +145,17 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
         idea["music"] = agents.music_for(music, idea["title"])
         idea["ig_sound"] = music.get("instagram_sound_tip") or ""
         final.append(idea)
+    floor = float(cfg.get("team", {}).get("critic_floor", 7.0))
+    if len(final) < n:
+        # not enough passed: promote the best near-misses rather than make nothing today
+        spare = sorted([d for d in dropped if float(d[1].get("overall") or 0) >= floor],
+                       key=lambda d: -float(d[1].get("overall") or 0))
+        for idea, rev in spare[: n - len(final)]:
+            rev["note"] = (rev.get("note") or "") + " (below the critic's bar, made as the best available)"
+            idea["review"], idea["music"] = rev, agents.music_for(music, idea["title"])
+            idea["ig_sound"] = music.get("instagram_sound_tip") or ""
+            final.append(idea)
+            dropped.remove((idea, rev))
     final.sort(key=lambda i: -float((i.get("review") or {}).get("overall") or 0))
     plan = {"items": items, "brief": brief, "music": music, "picked": final[:n], "dropped": dropped, "guidance": guidance,
             "issue": issue}
