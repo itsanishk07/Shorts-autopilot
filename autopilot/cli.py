@@ -129,6 +129,7 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
                     rev2 = agents.critic(cfg, [fixed], brief, guidance)[0]
                 except Exception:  # noqa: BLE001
                     rev2 = {"verdict": "pass", "overall": rev.get("overall"), "note": "re-review unavailable"}
+                log(f"Critic after rewrite: {rev2.get('overall')}/10 {rev2.get('verdict')} - {fixed.get('title')}")
                 if rev2.get("verdict") == "pass" or float(rev2.get("overall") or 0) >= threshold:
                     rev2["note"] = (rev2.get("note") or "") + " (rewritten once after the first review)"
                     idea, rev = fixed, rev2
@@ -153,6 +154,16 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
                        key=lambda d: -float(d[1].get("overall") or 0))
         for idea, rev in spare[: n - len(final) + 2]:   # +2 backups in case a topic has no pictures
             rev["note"] = (rev.get("note") or "") + " (below the critic's bar, made as the best available)"
+            idea["review"], idea["music"] = rev, agents.music_for(music, idea["title"])
+            idea["ig_sound"] = music.get("instagram_sound_tip") or ""
+            final.append(idea)
+            dropped.remove((idea, rev))
+    last = float(cfg.get("team", {}).get("critic_last_resort", 6.0))
+    if not final and dropped:
+        # nothing reached the floor: still make the single best script so the owner has one to judge
+        idea, rev = max(dropped, key=lambda d: float(d[1].get("overall") or 0))
+        if float(rev.get("overall") or 0) >= last:
+            rev["note"] = (rev.get("note") or "") + " (no script reached the bar today; this is the best of the batch)"
             idea["review"], idea["music"] = rev, agents.music_for(music, idea["title"])
             idea["ig_sound"] = music.get("instagram_sound_tip") or ""
             final.append(idea)
