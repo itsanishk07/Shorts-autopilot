@@ -109,6 +109,7 @@ posting:
   youtube: "manual"            # "manual", "api", or "off"
   youtube_privacy: "public"
   instagram: true
+  facebook: true               # needs FACEBOOK_PAGE_ID (+ FACEBOOK_PAGE_TOKEN) secrets
   youtube_category_id: "27"    # category the uploaded video is filed under
   timezone_note: "Post times are set in .github/workflows/post.yml (cron, UTC)."
 

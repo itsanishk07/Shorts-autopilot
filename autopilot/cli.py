@@ -282,6 +282,13 @@ def post_issue(issue, cfg):
             done.append(f"YouTube ({privacy}): {meta['yt_url']}")
         except Exception as e:  # noqa: BLE001
             errors.append(f"YouTube: {e}")
+    if cfg["posting"].get("facebook") and os.environ.get("FACEBOOK_PAGE_ID") and not meta.get("fb_url"):
+        try:
+            from . import facebook
+            meta["fb_url"] = facebook.publish_reel(str(path), meta["caption"])
+            done.append(f"Facebook: {meta['fb_url']}")
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"Facebook: {e}")
     if cfg["posting"].get("instagram") and not meta.get("ig_url"):
         try:
             from . import instagram
@@ -507,6 +514,11 @@ def cmd_check():
         kind = "Instagram Login token" if instagram._is_ig_login() else "Facebook/system-user token"
         return f"signed in as **@{instagram.username()}** (account id {instagram.user_id()}, {kind})"
     probe("Instagram login", "INSTAGRAM_ACCESS_TOKEN", ig)
+    def fb():
+        from . import facebook
+        name, fans = facebook.page_name()
+        return f"Page **{name}** ({fans} followers); Reels will post here"
+    probe("Facebook Page", "FACEBOOK_PAGE_ID", fb)
     probe("GitHub token for renewing Instagram", "GH_PAT", lambda: "set")
 
     body = "Result of the connection check:\n\n" + "\n".join(rows)
