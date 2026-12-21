@@ -116,6 +116,7 @@ posting:
 team:
   critic_pass_score: 7.5       # scripts below this get one rewrite, then are dropped
   critic_floor: 7.0            # if too few pass, the best scripts at or above this are still made
+  critic_last_resort: 6.0      # if none reach the floor, the single best at or above this is made so there is one to review
   ideas_to_write: 5            # writer drafts this many; the best that pass become today's videos
 
 comments:
