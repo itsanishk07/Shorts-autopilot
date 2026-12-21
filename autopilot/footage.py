@@ -274,6 +274,7 @@ def cloudflare_image(prompt, path, seed):
     with open(path, "wb") as f:
         f.write(base64.b64decode(img))
     if _usable(path, "image"):
+        llm.count_image()
         return {"path": path, "kind": "image", "id": f"ai-cf-{seed}", "credit": "AI-generated (Flux)"}
     return None
 

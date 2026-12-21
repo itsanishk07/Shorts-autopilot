@@ -1,0 +1,10 @@
+{
+ "2026-12-21": {
+  "calls": 90,
+  "input_tokens": 292495,
+  "output_tokens": 258638,
+  "usd": 3.17,
+  "images": 10,
+  "note": "setup day: test samples"
+ }
+}

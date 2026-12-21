@@ -4,7 +4,7 @@ on:
   issue_comment:
     types: [created]
 permissions:
-  contents: read
+  contents: write
   issues: write
 concurrency:
   group: chief-of-staff
@@ -28,3 +28,13 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Save today's spend
+        if: always()
+        run: |
+          git config user.name "autopilot-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/usage.json || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Chief of Staff spend"
+            git pull --rebase -q && git push
+          fi
