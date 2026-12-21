@@ -106,7 +106,7 @@ posting:
   # YouTube's free API audit (SETUP.md step 4). Until then use "manual": the bot
   # posts a ready-to-paste upload kit on the issue and you upload in the YouTube app.
   # After approval set youtube: "api" and youtube_privacy: "public".
-  youtube: "manual"            # "manual", "api", or "off"
+  youtube: "api"               # "manual", "api", or "off". api: uploads public; if YouTube locks it private, falls back to a manual upload kit
   youtube_privacy: "public"
   instagram: true
   facebook: true               # needs FACEBOOK_PAGE_ID (+ FACEBOOK_PAGE_TOKEN) secrets

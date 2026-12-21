@@ -30,7 +30,7 @@ def upload(path, meta, cfg):
                     "categoryId": str(p.get("youtube_category_id", "27")),
                     "defaultLanguage": cfg["channel"].get("language", "en"),
                     "defaultAudioLanguage": cfg["channel"].get("language", "en")},
-        "status": {"privacyStatus": p.get("youtube_privacy", "private"),
+        "status": {"privacyStatus": p.get("youtube_privacy", "public"),
                    "selfDeclaredMadeForKids": False,
                    "containsSyntheticMedia": bool(cfg["content"].get("mark_as_ai_altered", False))},
     }
@@ -42,6 +42,26 @@ def upload(path, meta, cfg):
     vid = resp["id"]
     log("YouTube upload done:", vid, resp["status"].get("privacyStatus"))
     return f"https://youtube.com/shorts/{vid}", resp["status"].get("privacyStatus")
+
+
+def verify_public(url):
+    """After an upload, re-read the video. Returns (privacy, note). Waits briefly for processing."""
+    import time
+    yt = client()
+    vid = url.rsplit("/", 1)[-1]
+    st = {}
+    for _ in range(6):
+        items = yt.videos().list(part="status", id=vid).execute().get("items", [])
+        st = items[0]["status"] if items else {}
+        if st.get("uploadStatus") in ("processed", "rejected", "failed"):
+            break
+        time.sleep(10)
+    note = st.get("rejectionReason") or st.get("failureReason") or ""
+    return st.get("privacyStatus", "unknown"), note
+
+
+def delete(url):
+    client().videos().delete(id=url.rsplit("/", 1)[-1]).execute()
 
 
 def my_channel_id(yt):

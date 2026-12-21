@@ -269,17 +269,32 @@ def post_issue(issue, cfg):
     path.write_bytes(r.content)
     errors, done = [], []
     yt_mode = str(cfg["posting"].get("youtube", "manual")).lower()
+    tags = " ".join(f"#{h}" for h in meta.get("hashtags", []))
+    kit = (f"In the YouTube app tap + > Short, pick the video from {meta['video_url']} and paste:\n\n"
+           f"Title: `{meta['title']}`\n\nDescription:\n```\n{meta.get('description', '')}\n\n{tags}\n```")
     if yt_mode == "manual" and not meta.get("yt_url"):
         meta["yt_url"] = "manual"
-        tags = " ".join(f"#{h}" for h in meta.get("hashtags", []))
-        done.append("YouTube is in manual mode until the API audit is approved. In the YouTube app tap "
-                    f"+ > Short, pick the video from {meta['video_url']} and paste:\n\n"
-                    f"Title: `{meta['title']}`\n\nDescription:\n```\n{meta.get('description', '')}\n\n{tags}\n```")
+        done.append("YouTube is in manual mode. " + kit)
     elif yt_mode in ("true", "api") and not meta.get("yt_url"):
         try:
             from . import youtube
-            meta["yt_url"], privacy = youtube.upload(str(path), meta, cfg)
-            done.append(f"YouTube ({privacy}): {meta['yt_url']}")
+            url, _ = youtube.upload(str(path), meta, cfg)
+            privacy, note = youtube.verify_public(url)
+            wanted = cfg["posting"].get("youtube_privacy", "public")
+            if privacy == wanted:
+                meta["yt_url"] = url
+                done.append(f"YouTube ({privacy}): {url}")
+            else:
+                # YouTube locked the API upload (e.g. private until audit). Remove that copy and
+                # fall back to a manual upload so the Short still goes out publicly.
+                try:
+                    youtube.delete(url)
+                    removed = "The locked copy was deleted."
+                except Exception as de:  # noqa: BLE001
+                    removed = f"Could not delete the locked copy ({str(de)[:120]}); delete {url} in YouTube Studio."
+                meta["yt_url"] = "manual"
+                done.append(f"YouTube kept the API upload as **{privacy}** {('(' + note + ') ') if note else ''}"
+                            f"instead of {wanted}. {removed} Upload it by hand instead: " + kit)
         except Exception as e:  # noqa: BLE001
             errors.append(f"YouTube: {e}")
     if cfg["posting"].get("facebook") and os.environ.get("FACEBOOK_PAGE_ID") and not meta.get("fb_url"):
