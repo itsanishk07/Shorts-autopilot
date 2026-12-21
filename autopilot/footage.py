@@ -332,8 +332,13 @@ def _thumb_bytes(c):
         return None
 
 
-def _choose(cands, beat, limit, workdir, bi, seen, cfg):
-    """Let the picture editor rank candidates against the spoken line, then download the best."""
+def fit_ok(c):
+    return c.get("kind") == "image"
+
+
+def _choose(cands, beat, limit, workdir, bi, seen, cfg, spares=None):
+    """Let the picture editor rank candidates against the spoken line, then download the best.
+    Approved pictures that don't fit in this beat go to `spares` for beats that found nothing."""
     stills = [c for c in cands if c.get("kind") == "image"]
     order = cands
     if cfg is not None and stills:
@@ -350,7 +355,9 @@ def _choose(cands, beat, limit, workdir, bi, seen, cfg):
     got = []
     for c in order:
         if len(got) >= limit:
-            break
+            if spares is not None and c["id"] not in seen and fit_ok(c):
+                spares.append(c)
+            continue
         if c["id"] in seen:
             continue
         seen.add(c["id"])
@@ -370,7 +377,7 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
     Beats left empty get a branded title card in video.py."""
     real = [o for o in order if o in SOURCES]
     use_ai = "ai" in order
-    seen, result = set(), []
+    seen, result, spares = set(), [], []
     for bi, beat in enumerate(beats):
         want = shots_per_beat[bi]
         got = []
@@ -387,7 +394,7 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
                         log(f"{name} search failed: {e}")
                         hits = []
                     cands += [c for c in hits[:4] if c["id"] not in seen and c["id"] not in {x["id"] for x in cands}]
-            got += _choose(cands, beat, limit, workdir, bi, seen, cfg)
+            got += _choose(cands, beat, limit, workdir, bi, seen, cfg, spares)
         framings = ["", "Close-up detail of the same scene. "]
         k = 0
         while use_ai and beat.get("image_prompt") and len(got) < want and k < len(framings):
@@ -426,9 +433,37 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
                         got.append(c)
                         break
         result.append(got)
+    _fill_gaps(result, spares, workdir, seen)
     log(f"Footage: {sum(len(r) for r in result)} visuals for {len(beats)} beats "
         f"({sum(1 for r in result for c in r if c['id'].startswith('ai-'))} AI)")
     return result
+
+
+def _fill_gaps(result, spares, workdir, seen):
+    """Beats with no picture of their own (abstract lines like "NASA asked companies") get an
+    on-topic picture the editor approved elsewhere, else a fresh crop of the nearest beat's picture,
+    so the video never sits on a black title card for long."""
+    for bi, got in enumerate(result):
+        if got:
+            continue
+        while spares and not got:
+            c = spares.pop(0)
+            if c["id"] in seen:
+                continue
+            seen.add(c["id"])
+            path = os.path.join(workdir, f"b{bi:02d}_spare.jpg")
+            if _download(c, path):
+                c["path"] = path
+                got.append(c)
+        if not got:
+            near = sorted((abs(j - bi), j) for j, r in enumerate(result) if r and j != bi)
+            for _, j in near:
+                stills = [c for c in result[j] if c.get("kind") == "image" and not c.get("reused")]
+                if stills:
+                    got.append(dict(stills[-1], reused=True, id=stills[-1]["id"] + f"-r{bi}"))
+                    break
+        if got:
+            log(f"Beat {bi + 1}: filled with an on-topic picture from elsewhere in the video")
 
 
 def find_clips(queries, needed, workdir, fallback_query, order=("nasa", "pexels", "pixabay")):
