@@ -260,7 +260,7 @@ def cloudflare_image(prompt, path, seed):
     try:
         r = http("POST", f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/{model}",
                  headers={"Authorization": f"Bearer {token}"}, timeout=120, retries=2,
-                 json={"prompt": f"{prompt}. {AI_STYLE}"[:2000], "steps": 8, "seed": seed})
+                 json={"prompt": f"{prompt}. {AI_STYLE}"[:2000], "steps": 8})
     except Exception as e:  # noqa: BLE001
         log("Cloudflare image failed:", e)
         return None
