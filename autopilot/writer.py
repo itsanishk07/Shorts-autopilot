@@ -152,40 +152,48 @@ def _as_list(ideas):
     return ideas if isinstance(ideas, list) else []
 
 
-def pick_and_write(cfg, trend_items, used_topics, topic=None, n=None):
+def pick_and_write(cfg, trend_items, used_topics, topic=None, n=None, brief=None, guidance=None):
     c, ct = cfg["channel"], cfg["content"]
     n = int(n or ct.get("videos_per_day", 3))
     seconds = int(ct.get("target_seconds", 38))
     trends = "\n".join(f"- [{i['source']}] {i['title']} ({i.get('signal','')}) {i.get('context','')}"
                        for i in trend_items[:120]) or "- (no trend data today; use evergreen niche ideas)"
     forced = (f"\nThe FIRST video must be about this exact topic: {topic}\n" if topic else "")
+    if brief and brief.get("opportunities"):
+        forced += ("\nYour Trend scout ranked today's opportunities (use these, best first, one per video; "
+                   "you may sharpen the angle):\n" + json.dumps(brief["opportunities"], ensure_ascii=False)[:6000] + "\n")
+    if guidance:
+        forced += "\nThe channel owner's guidance (follow it; newest wins):\n" + "\n".join(f"- {g}" for g in guidance) + "\n"
     prompt = PROMPT.format(
         name=c["name"], niche=c["niche"], pillars="\n".join(f"- {p}" for p in c.get("pillars", [])) or "- the niche",
         audience=c["audience"], tone=c["tone"], avoid=", ".join(c.get("avoid_topics", [])),
         used=json.dumps(used_topics[-60:]), forced=forced, trends=trends, n=n,
         words=int(seconds * 2.5), seconds=seconds, tags=ct.get("hashtags_max", 5))
-    ideas = _as_list(llm.generate(prompt, cfg))
+    ideas = _as_list(llm.generate(prompt, cfg, role="writer"))
     if cfg["content"].get("editor_pass", True) and ideas:
         try:
             edited = _as_list(llm.generate(EDIT_PROMPT.format(drafts=json.dumps(ideas, ensure_ascii=False)),
-                                           cfg, temperature=0.5))
+                                           cfg, temperature=0.5, role="writer"))
             if len(edited) == len(ideas) and all(_beats(e) for e in edited):
                 ideas = edited
                 log("Editor pass rewrote the scripts")
         except Exception as e:  # noqa: BLE001  the first draft is still usable
             log("Editor pass failed, keeping drafts:", e)
-    cleaned = []
-    for i in ideas[:n]:
-        beats = _beats(i)
-        if len(beats) < 3 or not i.get("title"):
-            continue
-        i["beats"] = beats
-        i["script"] = " ".join(b["text"] for b in beats)
-        i["footage_queries"] = [b["visual"] or b["backup"] or c["niche"][:40] for b in beats]
-        i["hashtags"] = [h.lstrip("#").replace(" ", "") for h in i.get("hashtags", [])][: ct.get("hashtags_max", 5)]
-        cleaned.append(i)
+    cleaned = [x for x in (clean_idea(cfg, i) for i in ideas[:n]) if x]
     log(f"LLM wrote {len(cleaned)} scripts")
     return cleaned
+
+
+def clean_idea(cfg, i):
+    """Normalise one script: beats, CTA stripping, derived script/footage fields."""
+    beats = _beats(i)
+    if len(beats) < 3 or not i.get("title"):
+        return None
+    i["beats"] = beats
+    i["script"] = " ".join(b["text"] for b in beats)
+    i["footage_queries"] = [b["visual"] or b["backup"] or cfg["channel"]["niche"][:40] for b in beats]
+    i["hashtags"] = [h.lstrip("#").replace(" ", "") for h in i.get("hashtags", [])][: cfg["content"].get("hashtags_max", 5)]
+    return i
 
 
 REPLY_PROMPT = """You manage replies for the {platform} channel "{name}" (niche: {niche}, tone: {tone}).

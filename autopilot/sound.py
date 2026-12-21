@@ -48,11 +48,32 @@ def _pad_note(freq, t, rng):
     return out
 
 
-def ambient_score(path, seconds, seed=None):
+MOODS = {   # progression choices, root register shift, ping density, brightness (harmonics)
+    "wonder": ([0, 2], 1.0, 2.2, 6),
+    "dark": ([0, 1], 0.84, 4.0, 4),
+    "tense": ([1], 0.94, 3.0, 5),
+    "uplifting": ([2, 0], 1.12, 1.6, 7),
+}
+
+
+def _kick(bpm, total, rng):
+    out = np.zeros(total)
+    n = int(SR * 0.45)
+    t = np.arange(n) / SR
+    hit = np.sin(2 * np.pi * np.cumsum(45 + 70 * np.exp(-t * 30)) / SR) * np.exp(-t * 9)
+    step = int(SR * 60 / bpm)
+    for at in range(int(SR * 3.0), total - n, step):   # beat enters after the hook
+        out[at:at + n] += hit
+    return out
+
+
+def ambient_score(path, seconds, seed=None, mood="wonder", bpm=80, pulse=False):
     rng = np.random.default_rng(seed if seed is not None else random.randrange(1 << 30))
-    root = float(rng.choice(ROOTS))
-    prog = PROGRESSIONS[int(rng.integers(len(PROGRESSIONS)))]
-    chord_len = float(rng.choice([5.0, 6.0, 7.0]))
+    progs, shift, ping_gap, _bright = MOODS.get(str(mood).lower(), MOODS["wonder"])
+    root = float(rng.choice(ROOTS)) * shift
+    prog = PROGRESSIONS[int(rng.choice(progs))]
+    bpm = float(min(130, max(55, bpm or 80)))
+    chord_len = 60 / bpm * 8                      # two bars of 4/4 per chord
     total = int(SR * (seconds + 1.0))
     t_all = np.arange(total) / SR
     pad = np.zeros(total)
@@ -72,7 +93,7 @@ def ambient_score(path, seconds, seed=None):
     # sparse high "star" pings from the scale, two octaves up
     pings = np.zeros(total)
     scale = [0, 3, 7, 10, 12, 15, 19]
-    for _ in range(int(seconds / 2.2)):
+    for _ in range(int(seconds / ping_gap)):
         at = int(rng.uniform(1.0, seconds) * SR)
         f = root * 8 * 2 ** (int(rng.choice(scale)) / 12)
         n = min(int(SR * 2.5), total - at)
@@ -80,6 +101,9 @@ def ambient_score(path, seconds, seed=None):
         pings[at:at + n] += 0.18 * np.sin(2 * np.pi * f * tt) * np.exp(-tt * 2.2)
     mix = pad + sub + pings
     mix = _reverb(mix, 3.0, 0.5, int(rng.integers(1 << 30)))
+    if pulse:
+        k = _kick(bpm, total, rng)
+        mix = mix / (np.max(np.abs(mix)) + 1e-9) + 0.55 * k
     mix *= np.minimum(1, t_all / 2.0)                                   # fade in
     mix /= np.max(np.abs(mix)) + 1e-9
     # gentle stereo width with a tiny delay on one side

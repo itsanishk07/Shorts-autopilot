@@ -1,12 +1,37 @@
 """Free LLM access through the Gemini API free tier (Google AI Studio key)."""
 import json
+import os
 import re
 import time
 
 from .common import env, http, log
 
 
-def generate(prompt, cfg, want_json=True, temperature=0.9):
+def _claude(prompt, cfg, want_json):
+    """Claude via the official Anthropic SDK (only used when ANTHROPIC_API_KEY is set)."""
+    import anthropic
+    client = anthropic.Anthropic()
+    model = cfg["llm"].get("claude_model", "claude-sonnet-5-5")
+    text_prompt = prompt + ("\n\nReturn only valid JSON, with no other text." if want_json else "")
+    with client.messages.stream(model=model, max_tokens=32000,
+                                messages=[{"role": "user", "content": text_prompt}]) as stream:
+        msg = stream.get_final_message()
+    if msg.stop_reason == "refusal":
+        raise RuntimeError("Claude declined this request")
+    text = "".join(b.text for b in msg.content if b.type == "text")
+    log(f"Claude {model}: {msg.usage.input_tokens} in / {msg.usage.output_tokens} out tokens")
+    return parse_json(text) if want_json else text.strip()
+
+
+def generate(prompt, cfg, want_json=True, temperature=0.9, role=None):
+    """role picks the provider from llm.roles in config.yaml ("claude" or "gemini").
+    Claude is used only when ANTHROPIC_API_KEY is set; otherwise everything runs on Gemini."""
+    provider = (cfg["llm"].get("roles") or {}).get(role or "", cfg["llm"].get("provider", "gemini"))
+    if provider == "claude" and os.environ.get("ANTHROPIC_API_KEY"):
+        try:
+            return _claude(prompt, cfg, want_json)
+        except Exception as e:  # noqa: BLE001  fall back to the free model rather than lose the day
+            log(f"Claude failed for {role}, using Gemini instead:", str(e)[:300])
     model = cfg["llm"].get("model", "gemini-flash-latest")
     key = env("GEMINI_API_KEY")
     body = {

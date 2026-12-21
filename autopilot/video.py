@@ -238,7 +238,7 @@ def write_ass(words, path, cfg, total, beats=None, times=None):
 
 
 # ------------------------------------------------------------------ render
-def render(audio_path, words, clips, cfg, workdir, out_path, beats=None):
+def render(audio_path, words, clips, cfg, workdir, out_path, beats=None, music_style=None):
     """clips: list (per beat) of lists of clip dicts, as returned by footage.find_for_beats.
     Older callers may pass a flat list of clips without beats."""
     v = cfg["video"]
@@ -276,7 +276,9 @@ def render(audio_path, words, clips, cfg, workdir, out_path, beats=None):
     write_ass(words, ass, cfg, total, beats, times)
 
     music_files = sorted(glob.glob(str(ROOT / "assets" / "music" / "*.mp3")))
-    music = random.choice(music_files) if music_files else sound.ambient_score(os.path.join(workdir, "score.wav"), total)
+    music = random.choice(music_files) if music_files else sound.ambient_score(
+        os.path.join(workdir, "score.wav"), total, mood=(music_style or {}).get("mood", "wonder"),
+        bpm=(music_style or {}).get("bpm", 80), pulse=bool((music_style or {}).get("pulse")))
     sfx = sound.sfx_track(os.path.join(workdir, "sfx.wav"), total, cuts)
     mvol, svol = v.get("music_volume", 0.22), v.get("sfx_volume", 0.55)
 

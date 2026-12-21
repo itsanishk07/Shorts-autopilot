@@ -26,6 +26,8 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REPO_OWNER: ${{ github.repository_owner }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       - name: Save state and trend report
         if: always()

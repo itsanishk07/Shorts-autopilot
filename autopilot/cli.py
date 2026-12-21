@@ -5,7 +5,7 @@ import os
 import re
 import sys
 
-from . import footage, gh, trends, tts, video, writer
+from . import agents, footage, gh, trends, tts, video, writer
 from .common import OUT, ROOT, env, http, load_config, load_state, log, save_state
 
 HELP_VIDEO = """**Reply to this issue with one command:**
@@ -41,6 +41,10 @@ def video_issue_body(meta):
 **Watch the video:** {meta['video_url']}
 
 **Why today:** {meta.get('trend_reason', '')}
+
+{agents.review_markdown(meta.get('review'))}
+
+**Music:** original score, {meta.get('music', {}).get('mood', 'wonder')} mood at {meta.get('music', {}).get('bpm', 80)} BPM.{(' Optional on Instagram: add the trending sound "' + meta['ig_sound'] + '" in the app before sharing.') if meta.get('ig_sound') else ''}
 
 **Voiceover script**
 > {meta['script']}
@@ -82,8 +86,93 @@ def make_video(idea, cfg, work, name):
         raise RuntimeError(f"only {1 - empty:.0%} of beats found a fitting visual; skipping this idea")
     slug = re.sub(r"[^a-z0-9]+", "-", idea["title"].lower()).strip("-")[:40]
     out_file = str(work / f"{name}-{slug}.mp4")
-    secs = video.render(audio, words, per_beat, cfg, str(work), out_file, beats=beats)
+    secs = video.render(audio, words, per_beat, cfg, str(work), out_file, beats=beats,
+                        music_style=idea.get("music"))
     return out_file, secs, [c for pool in per_beat for c in pool]
+
+
+def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
+    """The Chief of Staff's daily run: Trend scout -> Writer -> Music scout -> Critic (one rewrite)
+    -> best n scripts. Returns (ideas ready to produce, plan dict for the daily report)."""
+    issue = agents.director_issue() if use_issue else None
+    guidance = agents.owner_guidance(issue, owner) if issue else []
+    items = trends.collect(cfg)
+    used = state.get("used_topics", [])
+    try:
+        brief = agents.trend_scout(cfg, items, used, guidance)
+    except Exception as e:  # noqa: BLE001  the writer can still work from raw trends
+        log("Trend scout failed:", e)
+        brief = {"summary": "", "opportunities": []}
+    k = max(n, int(cfg.get("team", {}).get("ideas_to_write", n + 1)))
+    ideas = writer.pick_and_write(cfg, items, used, topic=topic, n=k, brief=brief, guidance=guidance)
+    try:
+        music = agents.music_scout(cfg, items, [i["title"] for i in ideas])
+    except Exception as e:  # noqa: BLE001
+        log("Music scout failed:", e)
+        music = {"default": {"mood": "wonder", "bpm": 80, "pulse": False}}
+    threshold = float(cfg.get("team", {}).get("critic_pass_score", 7.5))
+    try:
+        reviews = agents.critic(cfg, ideas, brief, guidance)
+    except Exception as e:  # noqa: BLE001
+        log("Critic failed:", e)
+        reviews = [{"verdict": "pass", "overall": None, "note": "critic unavailable"} for _ in ideas]
+    final, dropped = [], []
+    for idea, rev in zip(ideas, reviews):
+        if rev.get("verdict") == "revise":
+            fixed = agents.revise(cfg, idea, rev.get("fixes", []))
+            if fixed:
+                fixed = writer.clean_idea(cfg, fixed)
+            if fixed:
+                try:
+                    rev2 = agents.critic(cfg, [fixed], brief, guidance)[0]
+                except Exception:  # noqa: BLE001
+                    rev2 = {"verdict": "pass", "overall": rev.get("overall"), "note": "re-review unavailable"}
+                if rev2.get("verdict") == "pass" or float(rev2.get("overall") or 0) >= threshold:
+                    rev2["note"] = (rev2.get("note") or "") + " (rewritten once after the first review)"
+                    idea, rev = fixed, rev2
+                else:
+                    dropped.append((idea, rev2))
+                    continue
+            else:
+                dropped.append((idea, rev))
+                continue
+        elif rev.get("verdict") == "drop":
+            dropped.append((idea, rev))
+            continue
+        idea["review"] = rev
+        idea["music"] = agents.music_for(music, idea["title"])
+        idea["ig_sound"] = music.get("instagram_sound_tip") or ""
+        final.append(idea)
+    final.sort(key=lambda i: -float((i.get("review") or {}).get("overall") or 0))
+    plan = {"items": items, "brief": brief, "music": music, "picked": final[:n], "dropped": dropped, "guidance": guidance,
+            "issue": issue}
+    log(f"Team: {len(ideas)} written, {len(final)} passed the critic, producing {len(final[:n])}")
+    return final[:n], plan
+
+
+def plan_markdown(plan, made):
+    b, m = plan["brief"], plan["music"]
+    lines = [f"## Daily plan, {today()}", "", f"**Trend scout:** {b.get('summary', '')}", ""]
+    for o in b.get("opportunities", [])[:6]:
+        lines.append(f"- {o.get('rank', '')}. {o.get('angle') or o.get('topic')} (heat {o.get('heat', '?')}/10): "
+                     f"{o.get('why_now', '')}")
+    d = m.get("default", {})
+    lines += ["", f"**Music scout:** {m.get('summary', '')} Score: {d.get('mood')} at {d.get('bpm')} BPM."
+              + (f" Optional Instagram sound: {m['instagram_sound_tip']} ({m.get('instagram_sound_why', '')})"
+                 if m.get("instagram_sound_tip") else ""), "", "**Critic and producer:**"]
+    for title, url, rev in made:
+        lines.append(f"- Made: [{title}]({url}), score {rev.get('overall')}/10. {rev.get('note', '')}")
+    for idea, rev in plan["dropped"]:
+        lines.append(f"- Dropped: {idea.get('title')} ({rev.get('overall')}/10): {rev.get('note', '')}")
+    if plan["guidance"]:
+        lines += ["", f"_Followed your latest guidance: {plan['guidance'][-1][:200]}_"]
+    lines += ["", "Each video waits for your `/approve` on its review issue. Reply here to steer the team."]
+    return "\n".join(lines)
+
+
+def cmd_chat():
+    """Chief of Staff answers the owner's comment on the Chief of Staff issue."""
+    agents.director_reply(load_config(), int(env("ISSUE_NUMBER")))
 
 
 def cmd_preview():
@@ -91,9 +180,7 @@ def cmd_preview():
     PREVIEW_TOPIC forces the first video's topic; PREVIEW_COUNT sets how many to make."""
     cfg, state = load_config(), load_state()
     n = int(os.environ.get("PREVIEW_COUNT") or 2)
-    items = trends.collect(cfg)
-    ideas = writer.pick_and_write(cfg, items, state.get("used_topics", []),
-                                  topic=os.environ.get("PREVIEW_TOPIC") or None, n=n)
+    ideas, plan = run_team(cfg, state, n, topic=os.environ.get("PREVIEW_TOPIC") or None, use_issue=False)
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
     links = []
     for k, idea in enumerate(ideas, 1):
@@ -101,7 +188,8 @@ def cmd_preview():
             work = OUT / f"preview-{stamp}-{k}"
             work.mkdir(parents=True, exist_ok=True)
             out_file, secs, _ = make_video(idea, cfg, work, f"preview-{k}")
-            body = (f"Sample only, not queued for posting.\n\n**Script**\n> {idea['script']}\n\n"
+            body = (f"Sample only, not queued for posting.\n\n{agents.review_markdown(idea.get('review'))}\n\n"
+                    f"Music: {idea.get('music')}\n\n**Script**\n> {idea['script']}\n\n"
                     f"Format: {idea.get('format', '')} / hook: {idea.get('hook_style', '')}\n\n"
                     "Sources:\n" + "\n".join(f"- {s}" for s in idea.get("sources", [])))
             _, url = gh.create_release_with_asset(f"preview-{stamp}-{k}", f"Preview: {idea['title']}", body, out_file)
@@ -116,13 +204,14 @@ def cmd_preview():
 def cmd_generate():
     cfg, state = load_config(), load_state()
     gh.ensure_labels()
-    items = trends.collect(cfg)
-    ideas = writer.pick_and_write(cfg, items, state.get("used_topics", []))
+    n = int(cfg["content"].get("videos_per_day", 3))
+    ideas, plan = run_team(cfg, state, n, owner=os.environ.get("REPO_OWNER"))
+    items = plan["items"]
     day = today()
     (ROOT / "reports").mkdir(exist_ok=True)
     (ROOT / "reports" / f"{day}.md").write_text(trends.report_markdown(items, ideas), encoding="utf-8")
     labels = ["video", "pending-review"] if cfg["posting"].get("require_approval", True) else ["video", "approved"]
-    made = 0
+    made, made_list = 0, []
     for k, idea in enumerate(ideas, 1):
         try:
             work = OUT / f"{day}-{k}"
@@ -136,11 +225,17 @@ def cmd_generate():
             meta["video_url"] = url
             issue = gh.create_issue(f"Review: {idea['title']}", video_issue_body(meta), labels)
             log(f"Created review issue #{issue['number']}")
+            made_list.append((idea["title"], issue.get("html_url", ""), idea.get("review") or {}))
             state.setdefault("used_topics", []).append(idea["title"])
             made += 1
         except Exception as e:  # noqa: BLE001  keep going with the other ideas
             log(f"Idea {k} failed: {e}")
     save_state(state)
+    if plan.get("issue"):
+        try:
+            gh.comment(plan["issue"]["number"], plan_markdown(plan, made_list))
+        except Exception as e:  # noqa: BLE001
+            log("Could not post the daily plan:", e)
     if made == 0:
         sys.exit("No videos were produced today. Check the log above.")
 
@@ -410,7 +505,7 @@ def cmd_trends():
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"generate": cmd_generate, "preview": cmd_preview, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
+    {"generate": cmd_generate, "preview": cmd_preview, "chat": cmd_chat, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
      "comments": cmd_comments, "command": cmd_command, "refresh-ig": cmd_refresh_ig,
      "trends": cmd_trends, "check": cmd_check}.get(cmd, lambda: sys.exit(__doc__))()
 

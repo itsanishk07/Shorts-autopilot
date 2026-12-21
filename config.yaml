@@ -77,7 +77,16 @@ video:
   # Optional: put your own royalty-free .mp3 files in assets/music/ to use them instead.
 
 llm:
-  provider: "gemini"           # free tier from Google AI Studio
+  provider: "gemini"           # free tier from Google AI Studio (default for every agent)
+  # Optional paid upgrade: agents set to "claude" use Claude when the ANTHROPIC_API_KEY secret
+  # exists, and fall back to free Gemini when it does not.
+  claude_model: "claude-sonnet-5-5"
+  roles:
+    chief_of_staff: "claude"
+    trend_scout: "gemini"
+    music_scout: "gemini"
+    writer: "claude"
+    critic: "claude"
   model: "gemini-flash-latest" # change if Google renames it; any free Flash model works
 
 posting:
@@ -95,6 +104,10 @@ posting:
   instagram: true
   youtube_category_id: "27"    # category the uploaded video is filed under
   timezone_note: "Post times are set in .github/workflows/post.yml (cron, UTC)."
+
+team:
+  critic_pass_score: 7.5       # scripts below this get one rewrite, then are dropped
+  ideas_to_write: 4            # writer drafts this many; the best that pass become today's videos
 
 comments:
   enabled: true
