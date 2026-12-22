@@ -70,9 +70,12 @@ def _still_shot(src, dst, seconds, cfg, move):
     im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS)
     im = ImageEnhance.Contrast(im).enhance(1.04)
     n = max(1, int(round(seconds * fps)))
-    z0, z1 = (1.0, 1.14) if move % 2 == 0 else (1.14, 1.0)
-    dx = random.choice([-1, 1]) * random.uniform(0.02, 0.06)
-    dy = random.choice([-1, 1]) * random.uniform(0.0, 0.04)
+    # always a slow push-in, never zooming back out: alternating in/out shots read as a pumping
+    # "forward and back" motion. The sideways drift keeps one direction for the whole video.
+    rate = 0.012 * seconds                     # about 1.2% zoom per second, capped
+    z0, z1 = 1.0, 1.0 + min(0.06, rate)
+    dx = (1 if (move // 2) % 2 == 0 else -1) * 0.02
+    dy = 0.0
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                           "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset",
                           "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", dst], stdin=subprocess.PIPE)
@@ -100,7 +103,7 @@ def _video_shot(src, dst, seconds, cfg, move, offset=None):
         # skip slates/titles at the start and credits at the end
         lo, hi = src_len * 0.15, max(src_len * 0.15, src_len * 0.85 - seconds)
         offset = random.uniform(lo, hi) if src_len > seconds + 1 else 0
-    zoom = 1.06 if move % 2 == 0 else 1.0
+    zoom = 1.0
     vf = (f"scale={int(W * zoom)}:{int(H * zoom)}:force_original_aspect_ratio=increase,"
           f"crop={W}:{H},fps={fps},setsar=1,format=yuv420p")
     _run(["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-ss", f"{offset:.2f}", "-i", src,

@@ -11,6 +11,7 @@ on:
     inputs:
       topic: { description: "Optional topic for the first sample", required: false, default: "" }
       count: { description: "How many samples", required: false, default: "2" }
+      ideas: { description: "Optional: score these ideas instead (one per line or separated by |); renders nothing", required: false, default: "" }
 permissions:
   contents: write
 concurrency:
@@ -26,7 +27,15 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter espeak-ng
       - run: pip install -r requirements.txt
+      - name: Score the owner's ideas
+        if: ${{ github.event.inputs.ideas != '' }}
+        run: python -m autopilot.cli score
+        env:
+          IDEAS: ${{ github.event.inputs.ideas }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - name: Render samples
+        if: ${{ github.event.inputs.ideas == '' || github.event.inputs.ideas == null }}
         run: python -m autopilot.cli preview
         env:
           PREVIEW_TOPIC: ${{ github.event.inputs.topic || vars.PREVIEW_TOPIC }}

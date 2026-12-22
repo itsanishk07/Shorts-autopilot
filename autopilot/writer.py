@@ -158,7 +158,10 @@ def pick_and_write(cfg, trend_items, used_topics, topic=None, n=None, brief=None
     seconds = int(ct.get("target_seconds", 38))
     trends = "\n".join(f"- [{i['source']}] {i['title']} ({i.get('signal','')}) {i.get('context','')}"
                        for i in trend_items[:120]) or "- (no trend data today; use evergreen niche ideas)"
-    forced = (f"\nThe FIRST video must be about this exact topic: {topic}\n" if topic else "")
+    forced = (f"\nThe FIRST video must be about this exact topic, chosen by the channel owner: {topic}\n"
+              "Never drop it: write it even if it fails the test below, and find its most gripping, "
+              "true angle. If it asks for no narration, still write short on-screen lines as beats.\n"
+              if topic else "")
     if brief and brief.get("opportunities"):
         forced += ("\nYour Trend scout ranked today's opportunities (use these, best first, one per video; "
                    "you may sharpen the angle):\n" + json.dumps(brief["opportunities"], ensure_ascii=False)[:6000] + "\n")
