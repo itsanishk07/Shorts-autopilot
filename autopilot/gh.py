@@ -28,7 +28,7 @@ def call(method, path, **kw):
 
 def ensure_labels():
     wanted = {"video": "1d76db", "pending-review": "fbca04", "approved": "0e8a16",
-              "posted": "5319e7", "replies": "c5def5", "failed": "d93f0b"}
+              "posted": "5319e7", "replies": "c5def5", "failed": "d93f0b", "quick": "f9d0c4"}
     have = {l["name"] for l in call("GET", f"/repos/{repo()}/labels?per_page=100")}
     for name, color in wanted.items():
         if name not in have:

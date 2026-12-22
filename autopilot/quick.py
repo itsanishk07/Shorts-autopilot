@@ -3,6 +3,7 @@ zoomed inset, a bold one-sentence headline, and upbeat music. No voice-over. Abo
 import base64
 import json
 import os
+import re
 import subprocess
 
 import numpy as np
@@ -350,9 +351,15 @@ def preview(cfg):
     from . import gh
     work = os.path.abspath("out/quick")
     os.makedirs(work, exist_ok=True)
-    for q, kind in ((None, "music"), ("space", "music"), ("epic", "music"), (None, "original_sound")):
-        log(f"Instagram audio check ({kind}, {q}):", json.dumps(trending_ig_audio(query=q, kind=kind), ensure_ascii=False)[:1200])
-    stories = json.loads(os.environ["QUICK_STORIES"]) if os.environ.get("QUICK_STORIES") else SAMPLES
+    if os.environ.get("QUICK_PLAN"):   # dry run of the daily planner: no issue, no posting
+        from .common import load_state
+        st = plan_story(cfg, load_state())
+        log("Planned story:", json.dumps({k: st.get(k) for k in ("nasa_id", "headline", "detail", "title", "music_query", "score", "why")}, ensure_ascii=False))
+        from . import instagram
+        log("Instagram track for it:", json.dumps(instagram.find_audio(st.get("music_query")), ensure_ascii=False)[:300])
+        stories = [dict(st, source="NASA")]
+    else:
+        stories = json.loads(os.environ["QUICK_STORIES"]) if os.environ.get("QUICK_STORIES") else SAMPLES
     for k, st in enumerate(stories):
         out = os.path.join(work, f"quick-{k + 1}.mp4")
         try:
@@ -364,3 +371,120 @@ def preview(cfg):
         _, url = gh.create_release_with_asset(f"quick-{os.environ.get('GITHUB_RUN_ID', 'local')}-{k + 1}",
                                               f"Quick sample: {st['headline'][:60]}", body, out)
         log(f"QUICK SAMPLE {k + 1}: {url}")
+
+
+# ------------------------------------------------------------------ daily quick post
+IDEAS_PROMPT = """You plan ONE "quick post" for the space page "{name}": a single striking real
+NASA picture, a yellow circle on one small detail with a zoomed inset, and one bold sentence. The
+best ones make people stop and look: something tiny but huge in meaning (Earth as a dot, a moon's
+shadow, a lander on a surface, a runaway star, a storm bigger than Earth), something weird, or a
+fresh discovery. {extra}
+Already used (avoid): {used}
+Give 8 different NASA image-library search queries (2 to 5 words each) likely to return such
+pictures. Return JSON: {{"queries": ["..."]}}"""
+
+PICK_PROMPT = """Pick the single best quick post for the space page "{name}" from these real NASA
+pictures. Each has NASA's own caption. Rules:
+- The headline (one sentence, 14 to 26 words, plain words, no hashtags, no emoji) must be TRUE
+  and supported by that picture's NASA caption, or be a very well-established fact. Never invent
+  numbers. Prefer a jaw-dropping scale or "that tiny thing is..." angle.
+- The detail to circle must be clearly visible in the picture and small in the frame.
+- Skip charts, diagrams, artist concepts, people at events, and anything already used: {used}
+Candidates:
+{cands}
+Return JSON: {{"nasa_id": "...", "detail": "what to circle, described for someone looking at the
+picture", "headline": "...", "title": "short YouTube title, max 70 chars", "description":
+"2 sentences for the post description, with the key fact and the year/mission", "hashtags":
+["space", "..."] (5 to 8, no #), "music_query": "2-3 words to search Instagram's music library for
+an upbeat, energising track that fits (e.g. 'epic cinematic', 'cosmic synth')", "score": 0-10 how
+scroll-stopping it is, "why": "one line"}}"""
+
+
+def search_nasa_full(query, n=5):
+    r = http("GET", "https://images-api.nasa.gov/search", params={"q": query, "media_type": "image", "page_size": 20})
+    if r.status_code != 200:
+        return []
+    out = []
+    for item in r.json().get("collection", {}).get("items", []):
+        d = (item.get("data") or [{}])[0]
+        desc = re.sub(r"<[^>]+>", " ", d.get("description", "") or "")
+        if len(desc) < 80 or any(s in (d.get("title", "") + desc[:200]).lower() for s in footage.NASA_SKIP):
+            continue
+        out.append({"nasa_id": d.get("nasa_id"), "title": d.get("title", ""), "date": (d.get("date_created") or "")[:10],
+                    "caption": " ".join(desc.split())[:700]})
+        if len(out) >= n:
+            break
+    return out
+
+
+def plan_story(cfg, state):
+    name = cfg["channel"].get("name", "Cosmic Pocket")
+    used = ", ".join(state.get("used_quick", [])[-40:]) or "(none)"
+    bank = cfg.get("owner_ideas") or []
+    extra = ("The owner also likes these themes: " + " | ".join(bank[:8])) if bank else ""
+    qs = llm.generate(IDEAS_PROMPT.format(name=name, used=used, extra=extra), cfg, role="writer").get("queries", [])[:8]
+    seen, cands = set(), []
+    for q in qs:
+        for c in search_nasa_full(q, n=4):
+            if c["nasa_id"] and c["nasa_id"] not in seen:
+                seen.add(c["nasa_id"])
+                cands.append(c)
+    if not cands:
+        raise RuntimeError("NASA search found nothing for the quick post")
+    text = "\n".join(f"- id {c['nasa_id']} ({c['date']}) {c['title']}: {c['caption']}" for c in cands[:30])
+    story = llm.generate(PICK_PROMPT.format(name=name, used=used, cands=text), cfg, role="writer")
+    if story.get("nasa_id") not in seen:
+        raise RuntimeError(f"Picked an unknown picture: {story.get('nasa_id')}")
+    story["query"] = next((c["title"] for c in cands if c["nasa_id"] == story["nasa_id"]), "")
+    story["caption_src"] = next((c["caption"] for c in cands if c["nasa_id"] == story["nasa_id"]), "")
+    return story
+
+
+def issue_body(meta):
+    return f"""### {meta['title']}
+
+**Quick post** (one picture, no voice, about 9 seconds). Goes out at the 9:30 PM Dubai slot.
+
+**Watch it:** {meta['video_url']}
+
+**On screen:** {meta['script']}
+
+**Picture:** NASA {meta['nasa_id']}, https://images.nasa.gov/details/{meta['nasa_id']}
+NASA's caption (check the headline against it):
+> {meta.get('caption_src', '')[:600]}
+
+**Music:** our own upbeat track on YouTube and Facebook. Instagram gets a licensed track from its
+own library, searched with "{meta.get('ig_audio_query', '')}".
+
+**Caption**
+```
+{meta['caption']}
+```
+
+Comment `/approve`, `/now` or `/reject`."""
+
+
+def daily(cfg, state, labels):
+    """Make one quick post and open its review issue. Returns the issue or None."""
+    from . import gh
+    work = os.path.abspath("out/quick-daily")
+    os.makedirs(work, exist_ok=True)
+    story = plan_story(cfg, state)
+    log(f"Quick post story: {story.get('nasa_id')} | {story.get('headline')}")
+    out = os.path.join(work, "quick.mp4")
+    make(story, cfg, work, out, seed=len(state.get("used_quick", [])))
+    import datetime as dt
+    tag = f"q-{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d-%H%M%S')}"
+    _, url = gh.create_release_with_asset(tag, story["title"], "Quick post awaiting review.", out)
+    tags = [h.lstrip("#") for h in story.get("hashtags", [])][:8]
+    caption = "\n\n".join(p for p in [story["headline"], story.get("description", ""),
+                                       "Image: NASA", " ".join(f"#{h}" for h in tags)] if p)
+    meta = {"title": story["title"], "script": story["headline"], "description": story.get("description", "") + "\n\nImage: NASA",
+            "hashtags": tags, "caption": caption, "video_url": url, "tag": tag, "seconds": 9.0, "quick": True,
+            "nasa_id": story["nasa_id"], "caption_src": story.get("caption_src", ""),
+            "ig_audio_query": story.get("music_query", "upbeat cinematic"),
+            "review": {"overall": story.get("score"), "verdict": "quick post", "note": story.get("why", "")}}
+    issue = gh.create_issue(f"Review (quick): {story['title']}", gh.write_meta(issue_body(meta), meta), labels + ["quick"])
+    state.setdefault("used_quick", []).append(story["title"])
+    log(f"Created quick review issue #{issue['number']}")
+    return issue

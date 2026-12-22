@@ -5,6 +5,7 @@ Works with both token types Meta hands out:
   Instagram account found through the linked Facebook Page or INSTAGRAM_USER_ID.
 - Instagram Login tokens (start with "IG"): graph.instagram.com.
 """
+import json
 import os
 import time
 
@@ -91,10 +92,39 @@ def username():
     return _get(user_id(), fields="username").get("username", "")
 
 
-def publish_reel(video_url, caption):
+def find_audio(query):
+    """A licensed track from Instagram's music library (Audio API; Facebook-login tokens only)."""
+    if _is_ig_login() or not query:
+        return None
+    try:
+        r = http("GET", f"{base()}/ig_audio", params={"audio_type": "music", "user_id": user_id(),
+                                                      "search_query": query, "access_token": _tok()})
+        tracks = (r.json().get("audio") or []) if r.status_code == 200 else []
+        return next((t for t in tracks if (t.get("duration_in_ms") or 0) >= 15000), None)
+    except Exception as e:  # noqa: BLE001
+        log("Instagram music search failed:", e)
+        return None
+
+
+def _container(uid, video_url, caption, audio):
+    data = dict(media_type="REELS", video_url=video_url, caption=caption[:2200], share_to_feed="true")
+    if audio:
+        data["audio_configuration"] = json.dumps({"audio_id": audio["audio_id"], "audio_volume": 100, "video_volume": 0})
+    return _post(f"{uid}/media", **data)["id"]
+
+
+def publish_reel(video_url, caption, audio_query=None):
     uid = user_id()
-    cid = _post(f"{uid}/media", media_type="REELS", video_url=video_url, caption=caption[:2200],
-                share_to_feed="true")["id"]
+    audio = find_audio(audio_query)
+    cid = None
+    if audio:
+        try:
+            cid = _container(uid, video_url, caption, audio)
+            log(f"Instagram music: {audio.get('title')} by {audio.get('display_artist')}")
+        except Exception as e:  # noqa: BLE001  post with our own soundtrack instead
+            log("Instagram would not attach the track, using our own music:", str(e)[:300])
+    if not cid:
+        cid = _container(uid, video_url, caption, None)
     for _ in range(60):  # up to ~10 min
         time.sleep(10)
         s = _get(cid, fields="status_code,status")
