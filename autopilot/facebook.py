@@ -42,7 +42,9 @@ def _resolve():
         me = http("GET", f"{GRAPH}/me", params={"fields": "id", "access_token": tok})
         if me.status_code == 200 and acc.status_code != 200:
             return me.json()["id"], tok          # it is a Page token itself (me/accounts is for users)
-        log(f"{name} gave no usable Facebook Page access")
+        dbg = http("GET", f"{GRAPH}/debug_token", params={"input_token": tok, "access_token": tok})
+        log(f"{name} gave no usable Facebook Page access: accounts {acc.status_code} {acc.text[:300]} | "
+            f"me {me.status_code} {me.text[:120]} | scopes {dbg.text[:600]}")
     raise RuntimeError("No working Facebook Page access. Add a system-user token as FACEBOOK_PAGE_TOKEN (see SETUP.md).")
 
 
