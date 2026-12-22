@@ -297,6 +297,12 @@ def cmd_generate():
             made += 1
         except Exception as e:  # noqa: BLE001  keep going with the other ideas
             log(f"Idea {k} failed: {e}")
+    if int(cfg["content"].get("quick_posts_per_day", 0) or 0) > 0 and not os.environ.get("GENERATE_TOPIC"):
+        try:
+            from . import quick
+            quick.daily(cfg, state, labels)
+        except Exception as e:  # noqa: BLE001  the narrated videos still count
+            log(f"Quick post failed: {e}")
     save_state(state)
     if plan.get("issue"):
         try:
@@ -356,7 +362,8 @@ def post_issue(issue, cfg):
     if cfg["posting"].get("instagram") and not meta.get("ig_url"):
         try:
             from . import instagram
-            meta["ig_url"] = instagram.publish_reel(meta["video_url"], meta["caption"]) or "posted"
+            meta["ig_url"] = instagram.publish_reel(meta["video_url"], meta["caption"],
+                                                    audio_query=meta.get("ig_audio_query")) or "posted"
             done.append(f"Instagram: {meta['ig_url']}")
         except Exception as e:  # noqa: BLE001
             errors.append(f"Instagram: {e}")
@@ -384,7 +391,9 @@ def cmd_post(issue_number=None):
     if issue_number:
         issue = gh.get_issue(int(issue_number))
     else:
-        queue = [i for i in gh.open_issues(["video", "approved"]) if "pull_request" not in i]
+        kind = os.environ.get("POST_KIND", "main")   # the 9:30 PM slot posts quick posts only
+        queue = [i for i in gh.open_issues(["video", "approved"]) if "pull_request" not in i
+                 and (any(l["name"] == "quick" for l in i.get("labels", [])) == (kind == "quick"))]
         hours = float(cfg["posting"].get("auto_post_after_hours", 0) or 0)
         if not queue and hours > 0:
             cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)
@@ -650,7 +659,7 @@ def cmd_stats():
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"generate": cmd_generate, "score": cmd_score, "preview": cmd_preview, "chat": cmd_chat, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
+    {"quick-preview": lambda: __import__("autopilot.quick", fromlist=["x"]).preview(load_config()), "generate": cmd_generate, "score": cmd_score, "preview": cmd_preview, "chat": cmd_chat, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
      "comments": cmd_comments, "command": cmd_command, "refresh-ig": cmd_refresh_ig,
      "trends": cmd_trends, "check": cmd_check, "stats": cmd_stats}.get(cmd, lambda: sys.exit(__doc__))()
 

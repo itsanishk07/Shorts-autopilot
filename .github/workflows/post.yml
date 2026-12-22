@@ -7,6 +7,8 @@ on:
     # (00:00 and 14:00 UTC) to land near 4:30 AM and 6:30 PM Dubai.
     - cron: "0 0 * * *"
     - cron: "0 14 * * *"
+    # Quick-post slot: 17:00 UTC timer, lands around 9:30 PM Dubai = 12:30 PM US East (lunch scroll).
+    - cron: "0 17 * * *"
   workflow_dispatch:
     inputs:
       issue:
@@ -28,6 +30,7 @@ jobs:
       - run: python -m autopilot.cli post ${{ github.event.inputs.issue }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          POST_KIND: ${{ github.event.schedule == '0 17 * * *' && 'quick' || 'main' }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
