@@ -159,15 +159,14 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
             final.append(idea)
             dropped.remove((idea, rev))
     last = float(cfg.get("team", {}).get("critic_last_resort", 6.0))
-    if not final and dropped:
-        # nothing reached the floor: still make the single best script so the owner has one to judge
-        idea, rev = max(dropped, key=lambda d: float(d[1].get("overall") or 0))
-        if float(rev.get("overall") or 0) >= last:
-            rev["note"] = (rev.get("note") or "") + " (no script reached the bar today; this is the best of the batch)"
-            idea["review"], idea["music"] = rev, agents.music_for(music, idea["title"])
-            idea["ig_sound"] = music.get("instagram_sound_tip") or ""
-            final.append(idea)
-            dropped.remove((idea, rev))
+    # still short: fill today's slots with the best remaining scripts at or above the last-resort score
+    for idea, rev in sorted([d for d in dropped if float(d[1].get("overall") or 0) >= last],
+                            key=lambda d: -float(d[1].get("overall") or 0))[: max(0, n - len(final))]:
+        rev["note"] = (rev.get("note") or "") + " (below the critic's bar; one of the best of the batch)"
+        idea["review"], idea["music"] = rev, agents.music_for(music, idea["title"])
+        idea["ig_sound"] = music.get("instagram_sound_tip") or ""
+        final.append(idea)
+        dropped.remove((idea, rev))
     final.sort(key=lambda i: -float((i.get("review") or {}).get("overall") or 0))
     plan = {"items": items, "brief": brief, "music": music, "picked": final[:n], "dropped": dropped, "guidance": guidance,
             "issue": issue}
