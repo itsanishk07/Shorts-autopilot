@@ -2,7 +2,10 @@ name: 1. Daily trends + make videos
 on:
   schedule:
     - cron: "0 21 * * *"       # 21:00 UTC = 1:00 AM Dubai. Videos are on the Growth desk by about 2:30 AM, approve by 4:15 AM.
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      topic: { description: "Optional: make the first video about this topic", required: false, default: "" }
+      count: { description: "Optional: how many videos (blank = the daily number)", required: false, default: "" }
 permissions:
   contents: write
   issues: write
@@ -28,6 +31,8 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           REPO_OWNER: ${{ github.repository_owner }}
+          GENERATE_TOPIC: ${{ github.event.inputs.topic }}
+          GENERATE_COUNT: ${{ github.event.inputs.count }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       - name: Save state and trend report
         if: always()

@@ -228,11 +228,46 @@ def cmd_preview():
         sys.exit("No preview was produced.")
 
 
+def cmd_score():
+    """Score the owner's own ideas: the Writer drafts one script per idea and the Critic marks each
+    out of 10. IDEAS holds the ideas, one per line or separated by |. Nothing is rendered or posted."""
+    cfg = load_config()
+    raw = os.environ.get("IDEAS", "")
+    ideas_in = [x.strip(" -•\t") for x in raw.replace("|", "\n").splitlines() if x.strip(" -•\t")]
+    if not ideas_in:
+        sys.exit("No ideas given (IDEAS is empty).")
+    scripts = []
+    for topic in ideas_in:
+        try:
+            got = writer.pick_and_write(cfg, [], [], topic=topic, n=1)
+            scripts.append(got[0] if got else None)
+        except Exception as e:  # noqa: BLE001
+            log(f"Writer failed on {topic!r}: {e}")
+            scripts.append(None)
+    ok = [s for s in scripts if s]
+    reviews = agents.critic(cfg, ok, {"summary": ""}, []) if ok else []
+    it = iter(reviews)
+    lines = ["| Your idea | Script title | Score | Why |", "|---|---|---|---|"]
+    for topic, s in zip(ideas_in, scripts):
+        r = next(it) if s else {}
+        why = (r.get("note") or "writer could not draft it").replace("|", "/").replace("\n", " ")
+        lines.append(f"| {topic} | {(s or {}).get('title', '-')} | {r.get('overall', '-')}/10 | {why} |")
+        log(f"SCORE {r.get('overall', '-')}/10 | {topic} | {(s or {}).get('title', '-')} | {why}")
+    table = "\n".join(lines)
+    print(table)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write("## Critic scores for your ideas\n\n" + table + "\n")
+
+
 def cmd_generate():
     cfg, state = load_config(), load_state()
     gh.ensure_labels()
     n = int(cfg["content"].get("videos_per_day", 3))
-    ideas, plan = run_team(cfg, state, n, owner=os.environ.get("REPO_OWNER"))
+    n = int(os.environ.get("GENERATE_COUNT") or n)
+    ideas, plan = run_team(cfg, state, n, topic=os.environ.get("GENERATE_TOPIC") or None,
+                           owner=os.environ.get("REPO_OWNER"))
     items = plan["items"]
     day = today()
     (ROOT / "reports").mkdir(exist_ok=True)
@@ -612,7 +647,7 @@ def cmd_stats():
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"generate": cmd_generate, "preview": cmd_preview, "chat": cmd_chat, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
+    {"generate": cmd_generate, "score": cmd_score, "preview": cmd_preview, "chat": cmd_chat, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
      "comments": cmd_comments, "command": cmd_command, "refresh-ig": cmd_refresh_ig,
      "trends": cmd_trends, "check": cmd_check, "stats": cmd_stats}.get(cmd, lambda: sys.exit(__doc__))()
 
