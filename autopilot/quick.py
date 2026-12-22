@@ -68,7 +68,9 @@ def pick_and_locate(story, cfg, cands):
         f'We will draw a small circle around {story["detail"]} and show a zoomed-in copy beside it, '
         "so the best picture is a wide, striking, real photo (no charts, text, logos, artist "
         "diagrams, people) where that detail is clearly visible but takes up only a small part of "
-        "the frame (radius about 0.05 to 0.15 of the width). Give the centre "
+        "the frame (radius about 0.05 to 0.15 of the width). Reject collages, side-by-side panels, "
+        "pictures with text labels, captions, borders or watermarks, and blurry or dull shots: if "
+        "no image passes, return pick -1. Otherwise give the centre "
         "of that detail as fractions of the image width (x) and height (y), and a radius r as a "
         "fraction of the image width that just encloses it. "
         'Return only JSON: {"pick": index, "x": 0-1, "y": 0-1, "r": 0.03-0.3}')})
@@ -79,7 +81,8 @@ def pick_and_locate(story, cfg, cands):
     llm.record_usage(vmodel, msg.usage)
     d = llm.parse_json("".join(b.text for b in msg.content if b.type == "text"))
     i = int(d.get("pick", 0))
-    i = i if 0 <= i < len(keep) else 0
+    if i < 0 or i >= len(keep):
+        return None
     return {"cand": keep[i][0], "x": float(d.get("x", 0.5)), "y": float(d.get("y", 0.45)),
             "r": max(0.03, min(0.3, float(d.get("r", 0.1)))), "rest": [c for j, (c, _) in enumerate(keep) if j != i]}
 
@@ -299,14 +302,11 @@ def _nasa_asset(nasa_id):
 
 def make(story, cfg, workdir, out_path, seed=0):
     cands = _nasa_asset(story["nasa_id"]) if story.get("nasa_id") else []
-    cands += [c for c in footage.nasa(story["query"], per_page=8) if c.get("kind") == "image"]
-    try:
-        cands += [c for c in footage.commons(story["query"]) if c.get("kind") == "image"][:4]
-    except Exception as e:  # noqa: BLE001
-        log("Commons search failed:", e)
+    if not story.get("nasa_id"):   # hand-written samples may give only a search query
+        cands += [c for c in footage.nasa(story["query"], per_page=8) if c.get("kind") == "image"]
     pick = pick_and_locate(story, cfg, cands)
     if not pick:
-        raise RuntimeError(f"no picture found for {story['query']}")
+        raise RuntimeError(f"the picture editor rejected {story.get('nasa_id') or story['query']}")
     img = os.path.join(workdir, "quick-src.jpg")
     got = None
     for c in [pick["cand"]] + pick.get("rest", []):
@@ -353,11 +353,13 @@ def preview(cfg):
     os.makedirs(work, exist_ok=True)
     if os.environ.get("QUICK_PLAN"):   # dry run of the daily planner: no issue, no posting
         from .common import load_state
-        st = plan_story(cfg, load_state())
-        log("Planned story:", json.dumps({k: st.get(k) for k in ("nasa_id", "headline", "detail", "title", "music_query", "score", "why")}, ensure_ascii=False))
+        opts = plan_story(cfg, load_state())
+        for st in opts:
+            log("Planned option:", json.dumps({k: st.get(k) for k in ("nasa_id", "headline", "music_query", "score")}, ensure_ascii=False))
         from . import instagram
-        log("Instagram track for it:", json.dumps(instagram.find_audio(st.get("music_query")), ensure_ascii=False)[:300])
-        stories = [dict(st, source="NASA")]
+        t = instagram.find_audio(opts[0].get("music_query")) or {}
+        log("Instagram track:", t.get("title"), "by", t.get("display_artist"))
+        stories = [dict(st, source="NASA") for st in opts]
     else:
         stories = json.loads(os.environ["QUICK_STORIES"]) if os.environ.get("QUICK_STORIES") else SAMPLES
     for k, st in enumerate(stories):
@@ -383,21 +385,22 @@ Already used (avoid): {used}
 Give 8 different NASA image-library search queries (2 to 5 words each) likely to return such
 pictures. Return JSON: {{"queries": ["..."]}}"""
 
-PICK_PROMPT = """Pick the single best quick post for the space page "{name}" from these real NASA
-pictures. Each has NASA's own caption. Rules:
+PICK_PROMPT = """Pick the 3 best quick posts (best first, different pictures) for the space page "{name}" from
+these real NASA pictures. Each has NASA's own caption. Rules:
 - The headline (one sentence, 14 to 26 words, plain words, no hashtags, no emoji) must be TRUE
   and supported by that picture's NASA caption, or be a very well-established fact. Never invent
   numbers. Prefer a jaw-dropping scale or "that tiny thing is..." angle.
 - The detail to circle must be clearly visible in the picture and small in the frame.
-- Skip charts, diagrams, artist concepts, people at events, and anything already used: {used}
+- Skip charts, diagrams, artist concepts, collages or multi-panel comparisons, pictures with
+  text labels, people at events, and anything already used: {used}
 Candidates:
 {cands}
-Return JSON: {{"nasa_id": "...", "detail": "what to circle, described for someone looking at the
+Return JSON: {{"options": [{{"nasa_id": "...", "detail": "what to circle, described for someone looking at the
 picture", "headline": "...", "title": "short YouTube title, max 70 chars", "description":
 "2 sentences for the post description, with the key fact and the year/mission", "hashtags":
 ["space", "..."] (5 to 8, no #), "music_query": "2-3 words to search Instagram's music library for
 an upbeat, energising track that fits (e.g. 'epic cinematic', 'cosmic synth')", "score": 0-10 how
-scroll-stopping it is, "why": "one line"}}"""
+scroll-stopping it is, "why": "one line"}}, ...]}}"""
 
 
 def search_nasa_full(query, n=5):
@@ -432,12 +435,17 @@ def plan_story(cfg, state):
     if not cands:
         raise RuntimeError("NASA search found nothing for the quick post")
     text = "\n".join(f"- id {c['nasa_id']} ({c['date']}) {c['title']}: {c['caption']}" for c in cands[:30])
-    story = llm.generate(PICK_PROMPT.format(name=name, used=used, cands=text), cfg, role="writer")
-    if story.get("nasa_id") not in seen:
-        raise RuntimeError(f"Picked an unknown picture: {story.get('nasa_id')}")
-    story["query"] = next((c["title"] for c in cands if c["nasa_id"] == story["nasa_id"]), "")
-    story["caption_src"] = next((c["caption"] for c in cands if c["nasa_id"] == story["nasa_id"]), "")
-    return story
+    res = llm.generate(PICK_PROMPT.format(name=name, used=used, cands=text), cfg, role="writer")
+    out = []
+    for story in (res.get("options") or [res])[:3]:
+        if story.get("nasa_id") not in seen:
+            continue
+        story["query"] = next((c["title"] for c in cands if c["nasa_id"] == story["nasa_id"]), "")
+        story["caption_src"] = next((c["caption"] for c in cands if c["nasa_id"] == story["nasa_id"]), "")
+        out.append(story)
+    if not out:
+        raise RuntimeError("The planner picked no usable picture")
+    return out
 
 
 def issue_body(meta):
@@ -469,10 +477,18 @@ def daily(cfg, state, labels):
     from . import gh
     work = os.path.abspath("out/quick-daily")
     os.makedirs(work, exist_ok=True)
-    story = plan_story(cfg, state)
-    log(f"Quick post story: {story.get('nasa_id')} | {story.get('headline')}")
     out = os.path.join(work, "quick.mp4")
-    make(story, cfg, work, out, seed=len(state.get("used_quick", [])))
+    story = None
+    for opt in plan_story(cfg, state):
+        log(f"Quick post option: {opt.get('nasa_id')} | {opt.get('headline')}")
+        try:
+            make(opt, cfg, work, out, seed=len(state.get("used_quick", [])))
+            story = opt
+            break
+        except Exception as e:  # noqa: BLE001
+            log(f"Quick post option skipped: {e}")
+    if not story:
+        raise RuntimeError("no quick-post option had a usable picture")
     import datetime as dt
     tag = f"q-{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d-%H%M%S')}"
     _, url = gh.create_release_with_asset(tag, story["title"], "Quick post awaiting review.", out)
