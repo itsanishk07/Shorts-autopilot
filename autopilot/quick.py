@@ -17,16 +17,21 @@ YELLOW = (242, 196, 48)
 # Sample stories: true, checkable facts with NASA pictures. The daily run will have Claude pick
 # these from the news and the owner's idea bank instead.
 SAMPLES = [
-    {"query": "Saturn hexagon north pole Cassini",
+    {"nasa_id": "PIA23645", "query": "Pale Blue Dot Voyager Earth",
+     "detail": "the tiny pale blue dot (Earth) inside a light beam",
+     "headline": "That tiny dot is Earth, photographed by Voyager 1 from about 6 billion kilometres "
+                 "away. Everyone you know is on it.",
+     "source": "NASA/JPL-Caltech (Voyager 1, 1990; reprocessed 2020)"},
+    {"nasa_id": "PIA17171", "query": "Day the Earth Smiled Cassini Saturn Earth",
+     "detail": "the small bright dot of Earth below Saturn's rings, at the lower right",
+     "headline": "That bright speck under Saturn's rings is Earth, seen by Cassini from 1.4 billion "
+                 "kilometres away.",
+     "source": "NASA/JPL-Caltech/Space Science Institute (Cassini, 2013)"},
+    {"nasa_id": "PIA18274", "query": "Saturn hexagon north pole Cassini",
      "detail": "the hexagon-shaped jet stream around Saturn's north pole",
      "headline": "Saturn's north pole has a six-sided storm wider than two Earths, and it has been "
                  "spinning for over 40 years.",
      "source": "NASA/JPL-Caltech/Space Science Institute (Cassini)"},
-    {"query": "Olympus Mons Mars volcano",
-     "detail": "the summit caldera of Olympus Mons",
-     "headline": "Mars has a volcano two and a half times taller than Mount Everest, with a base "
-                 "about the size of Arizona.",
-     "source": "NASA (Viking / Mars Global Surveyor)"},
 ]
 
 
@@ -279,8 +284,21 @@ def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0):
     return out_path
 
 
+def _nasa_asset(nasa_id):
+    r = http("GET", f"https://images-api.nasa.gov/asset/{nasa_id}", timeout=30)
+    if r.status_code != 200:
+        log("NASA asset", nasa_id, r.status_code)
+        return []
+    files = [i.get("href", "").replace("http://", "https://").replace(" ", "%20")
+             for i in r.json().get("collection", {}).get("items", [])]
+    pick = next((f for suf in ("~orig.jpg", "~orig.png", "~large.jpg") for f in files if f.lower().endswith(suf)), None)
+    thumb = next((f for suf in ("~medium.jpg", "~small.jpg", "~thumb.jpg") for f in files if f.endswith(suf)), None)
+    return [{"url": pick, "thumb": thumb, "credit": "NASA", "kind": "image", "id": f"nasa-{nasa_id}", "title": nasa_id}] if pick else []
+
+
 def make(story, cfg, workdir, out_path, seed=0):
-    cands = [c for c in footage.nasa(story["query"], per_page=8) if c.get("kind") == "image"]
+    cands = _nasa_asset(story["nasa_id"]) if story.get("nasa_id") else []
+    cands += [c for c in footage.nasa(story["query"], per_page=8) if c.get("kind") == "image"]
     try:
         cands += [c for c in footage.commons(story["query"]) if c.get("kind") == "image"][:4]
     except Exception as e:  # noqa: BLE001
