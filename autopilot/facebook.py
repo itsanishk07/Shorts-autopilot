@@ -44,6 +44,13 @@ def page_token():
     if _TOKEN:
         return _TOKEN
     tok = os.environ.get("FACEBOOK_PAGE_TOKEN", "").strip()
+    if tok:
+        # a Page token made from a short-lived user token expires; if it no longer works,
+        # fall back to asking the never-expiring Instagram system-user token for the Page token
+        chk = http("GET", f"{GRAPH}/me", params={"fields": "id", "access_token": tok})
+        if chk.status_code != 200:
+            log("FACEBOOK_PAGE_TOKEN no longer works; getting the Page token from the Instagram token instead")
+            tok = ""
     if not tok:
         user_tok = env("INSTAGRAM_ACCESS_TOKEN").strip()
         r = _check(http("GET", f"{GRAPH}/{page_id()}", params={"fields": "access_token", "access_token": user_tok}),
