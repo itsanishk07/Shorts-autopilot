@@ -59,8 +59,10 @@ def pick_and_locate(story, cfg, cands):
                                                  "data": base64.standard_b64encode(b).decode()}}]
     content.append({"type": "text", "text": (
         f'A space page will post one picture with this headline: "{story["headline"]}". '
-        f'We will draw a circle around {story["detail"]}. Pick the most striking, real photo (no '
-        "charts, text, logos, artist diagrams, people) that clearly shows it, and give the centre "
+        f'We will draw a small circle around {story["detail"]} and show a zoomed-in copy beside it, '
+        "so the best picture is a wide, striking, real photo (no charts, text, logos, artist "
+        "diagrams, people) where that detail is clearly visible but takes up only a small part of "
+        "the frame (radius about 0.05 to 0.15 of the width). Give the centre "
         "of that detail as fractions of the image width (x) and height (y), and a radius r as a "
         "fraction of the image width that just encloses it. "
         'Return only JSON: {"pick": index, "x": 0-1, "y": 0-1, "r": 0.03-0.3}')})
@@ -73,7 +75,7 @@ def pick_and_locate(story, cfg, cands):
     i = int(d.get("pick", 0))
     i = i if 0 <= i < len(keep) else 0
     return {"cand": keep[i][0], "x": float(d.get("x", 0.5)), "y": float(d.get("y", 0.45)),
-            "r": max(0.03, min(0.3, float(d.get("r", 0.1))))}
+            "r": max(0.03, min(0.3, float(d.get("r", 0.1)))), "rest": [c for j, (c, _) in enumerate(keep) if j != i]}
 
 
 def energetic_track(path, seconds, seed=0, bpm=122):
@@ -205,10 +207,10 @@ def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0):
     bx = int(min(max(fx * scale - cw / 2, 0), big.width - cw))
     by = int(min(max(fy * scale - ch * 0.42, 0), big.height - ch))   # detail sits a little above centre
     base = big.crop((bx, by, bx + cw, by + ch))
-    px, py, pr = fx * scale - bx, fy * scale - by, max(fr * scale, 60)   # detail in `base` pixels
+    px, py, pr = fx * scale - bx, fy * scale - by, min(max(fr * scale, 60), 170)   # detail in `base` px, ring kept small
     # inset: the detail zoomed ~3x, in a big circle on the opposite side
     inset_d = 470
-    zoom_src = pr * 1.05
+    zoom_src = min(pr * 1.05, inset_d / 2 / 2.4)   # at least ~2.4x magnification in the inset
     crop = src.crop((int(fx - zoom_src / scale), int(fy - zoom_src / scale),
                      int(fx + zoom_src / scale), int(fy + zoom_src / scale)))
     inset = _ring(inset_d, 9, crop)
@@ -285,24 +287,29 @@ def make(story, cfg, workdir, out_path, seed=0):
     if not pick:
         raise RuntimeError(f"no picture found for {story['query']}")
     img = os.path.join(workdir, "quick-src.jpg")
-    if not footage._download(pick["cand"], img):
+    c = pick["cand"]
+    alts = [c, dict(c, url=c["url"].replace("~orig.", "~large.")), dict(c, url=c.get("thumb", "").replace("~thumb.", "~large."))]
+    if not any(a.get("url") and footage._download(a, img) for a in alts):
         raise RuntimeError("download failed")
     log(f"Quick post: {pick['cand'].get('title')} focus=({pick['x']:.2f},{pick['y']:.2f}) r={pick['r']:.2f}")
     render(img, pick, story["headline"], out_path, workdir, seed=seed)
     return pick["cand"]
 
 
-def trending_ig_audio(limit=8):
+def trending_ig_audio(limit=8, query=None, kind="music"):
     """Instagram Audio API (Facebook-login tokens only): trending music licensed for third-party
     use, which can be attached to a Reel at publish time. Returns [(id, title, artist)]."""
     from . import instagram
     try:
         uid = instagram.user_id()
         r = http("GET", f"{instagram.base()}/ig_audio",
-                 params={"audio_type": "music", "user_id": uid, "access_token": instagram._tok()})
+                 params={"audio_type": kind, "user_id": uid, "access_token": instagram._tok(),
+                         **({"search_query": query} if query else {})})
         if r.status_code != 200:
             return f"error {r.status_code}: {r.text[:300]}"
         out = []
+        if not (r.json().get("data") or []):
+            return f"empty: {r.text[:300]}"
         for a in (r.json().get("data") or [])[:limit]:
             out.append({k: a.get(k) for k in ("id", "title", "display_artist", "artist_name", "duration_in_ms") if a.get(k)} or a)
         return out
@@ -314,7 +321,8 @@ def preview(cfg):
     from . import gh
     work = os.path.abspath("out/quick")
     os.makedirs(work, exist_ok=True)
-    log("Instagram trending music check:", json.dumps(trending_ig_audio(), ensure_ascii=False)[:1500])
+    for q, kind in ((None, "music"), ("space", "music"), ("epic", "music"), (None, "original_sound")):
+        log(f"Instagram audio check ({kind}, {q}):", json.dumps(trending_ig_audio(query=q, kind=kind), ensure_ascii=False)[:1200])
     stories = json.loads(os.environ["QUICK_STORIES"]) if os.environ.get("QUICK_STORIES") else SAMPLES
     for k, st in enumerate(stories):
         out = os.path.join(work, f"quick-{k + 1}.mp4")
