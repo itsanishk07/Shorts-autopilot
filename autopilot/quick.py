@@ -280,17 +280,30 @@ def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0):
 
 
 def make(story, cfg, workdir, out_path, seed=0):
-    cands = [c for c in footage.nasa(story["query"], per_page=6) if c.get("kind") == "image"]
-    if not cands:
-        cands = [c for c in footage.commons(story["query"]) if c.get("kind") == "image"]
+    cands = [c for c in footage.nasa(story["query"], per_page=8) if c.get("kind") == "image"]
+    try:
+        cands += [c for c in footage.commons(story["query"]) if c.get("kind") == "image"][:4]
+    except Exception as e:  # noqa: BLE001
+        log("Commons search failed:", e)
     pick = pick_and_locate(story, cfg, cands)
     if not pick:
         raise RuntimeError(f"no picture found for {story['query']}")
     img = os.path.join(workdir, "quick-src.jpg")
-    c = pick["cand"]
-    alts = [c, dict(c, url=c["url"].replace("~orig.", "~large.")), dict(c, url=c.get("thumb", "").replace("~thumb.", "~large."))]
-    if not any(a.get("url") and footage._download(a, img) for a in alts):
+    got = None
+    for c in [pick["cand"]] + pick.get("rest", []):
+        alts = [c, dict(c, url=c["url"].replace("~orig.", "~large.")),
+                dict(c, url=(c.get("thumb") or "").replace("~thumb.", "~large."))]
+        for a in alts:
+            if a.get("url") and footage._download(a, img):
+                got = c
+                break
+            log("Download failed:", a.get("url"))
+        if got:
+            break
+        pick["x"], pick["y"], pick["r"] = 0.5, 0.45, 0.12   # focus was for the first pick only
+    if not got:
         raise RuntimeError("download failed")
+    pick["cand"] = got
     log(f"Quick post: {pick['cand'].get('title')} focus=({pick['x']:.2f},{pick['y']:.2f}) r={pick['r']:.2f}")
     render(img, pick, story["headline"], out_path, workdir, seed=seed)
     return pick["cand"]
@@ -308,10 +321,8 @@ def trending_ig_audio(limit=8, query=None, kind="music"):
         if r.status_code != 200:
             return f"error {r.status_code}: {r.text[:300]}"
         out = []
-        if not (r.json().get("data") or []):
-            return f"empty: {r.text[:300]}"
-        for a in (r.json().get("data") or [])[:limit]:
-            out.append({k: a.get(k) for k in ("id", "title", "display_artist", "artist_name", "duration_in_ms") if a.get(k)} or a)
+        for a in (r.json().get("audio") or r.json().get("data") or [])[:limit]:
+            out.append({k: a.get(k) for k in ("audio_id", "title", "display_artist", "duration_in_ms", "is_ads_eligible")})
         return out
     except Exception as e:  # noqa: BLE001
         return f"error: {e}"
