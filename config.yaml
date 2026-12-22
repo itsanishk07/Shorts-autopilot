@@ -122,3 +122,22 @@ team:
 comments:
   enabled: true
   max_replies_per_run: 20
+
+# The owner's own video ideas (Anish, 2026-12-22), best critic score first. The writer makes at
+# least one of these each night until they are used, sharpening the angle as the critic asked.
+owner_ideas:
+  - "Musk's plan for a Moon city vs what the Moon allows (date every Musk claim)"
+  - "Virgin Galactic's space plane and its feathering tail"
+  - "How sci-fi films shaped real technology (not the 2001/iPad court claim: the film was kept from the jury)"
+  - "What if humans had evolved wings: what it would cost the body"
+  - "Did humans come from Mars? What the rocks really say"
+  - "Phones that disappear: what replaces the physical device"
+  - "What if Earth were 100% ocean, and the Bajau people who evolved to dive longer"
+  - "What AI can do today vs in five years (stay on topic)"
+  - "If dinosaurs never died, could humans coexist with them?"
+  - "How a spacecraft actually moves and steers in space"
+  - "Engines beyond rockets: ion, nuclear, solar sail and more"
+  - "Teleportation: what it would need, what exists today, what doesn't"
+  - "Is time travel possible, and how films shaped the idea"
+  - "Life after oil: storing solar, wind and hydro power, and how planes, ships and cars would change"
+  - "What if the Moon were a Dyson sphere (check every number)"
