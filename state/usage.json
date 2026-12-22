@@ -8,10 +8,10 @@
   "note": "setup day: test samples"
  },
  "2026-12-22": {
-  "calls": 29,
-  "input_tokens": 82600,
-  "output_tokens": 56161,
-  "usd": 0.6916,
+  "calls": 50,
+  "input_tokens": 135885,
+  "output_tokens": 83762,
+  "usd": 0.9944,
   "images": 13
  }
 }
