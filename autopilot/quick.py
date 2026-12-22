@@ -1,0 +1,329 @@
+"""Quick posts: one striking public-domain space image, a yellow circle on the key detail with a
+zoomed inset, a bold one-sentence headline, and upbeat music. No voice-over. About 9 seconds."""
+import base64
+import json
+import os
+import subprocess
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+from . import footage, llm, sound
+from .common import http, log
+
+W, H, FPS = 1080, 1920, 30
+YELLOW = (242, 196, 48)
+
+# Sample stories: true, checkable facts with NASA pictures. The daily run will have Claude pick
+# these from the news and the owner's idea bank instead.
+SAMPLES = [
+    {"query": "Saturn hexagon north pole Cassini",
+     "detail": "the hexagon-shaped jet stream around Saturn's north pole",
+     "headline": "Saturn's north pole has a six-sided storm wider than two Earths, and it has been "
+                 "spinning for over 40 years.",
+     "source": "NASA/JPL-Caltech/Space Science Institute (Cassini)"},
+    {"query": "Olympus Mons Mars volcano",
+     "detail": "the summit caldera of Olympus Mons",
+     "headline": "Mars has a volcano two and a half times taller than Mount Everest, with a base "
+                 "about the size of Arizona.",
+     "source": "NASA (Viking / Mars Global Surveyor)"},
+]
+
+
+def _font(size):
+    for q in ("Inter Display:style=Black", "Inter:style=Black", "Inter:style=ExtraBold", "Inter:style=Bold",
+              "DejaVu Sans:style=Bold"):
+        try:
+            path = subprocess.run(["fc-match", "-f", "%{file}", q], capture_output=True, text=True).stdout.strip()
+            if path:
+                return ImageFont.truetype(path, size)
+        except Exception:  # noqa: BLE001
+            continue
+    return ImageFont.load_default()
+
+
+def pick_and_locate(story, cfg, cands):
+    """Haiku looks at the candidate pictures, picks the most striking one that really shows the
+    subject, and gives the detail's position (fractions of width and height) and radius."""
+    thumbs = [footage._thumb_bytes(c) for c in cands]
+    keep = [(c, t) for c, t in zip(cands, thumbs) if t]
+    if not keep:
+        return None
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return {"cand": keep[0][0], "x": 0.5, "y": 0.45, "r": 0.12}
+    import anthropic
+    content = []
+    for i, (_, b) in enumerate(keep):
+        content += [{"type": "text", "text": f"Image {i}:"},
+                    {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                                 "data": base64.standard_b64encode(b).decode()}}]
+    content.append({"type": "text", "text": (
+        f'A space page will post one picture with this headline: "{story["headline"]}". '
+        f'We will draw a circle around {story["detail"]}. Pick the most striking, real photo (no '
+        "charts, text, logos, artist diagrams, people) that clearly shows it, and give the centre "
+        "of that detail as fractions of the image width (x) and height (y), and a radius r as a "
+        "fraction of the image width that just encloses it. "
+        'Return only JSON: {"pick": index, "x": 0-1, "y": 0-1, "r": 0.03-0.3}')})
+    client = anthropic.Anthropic()
+    vmodel = cfg["llm"].get("vision_model", "claude-haiku-5-5")
+    msg = client.messages.create(model=vmodel, max_tokens=2000, output_config={"effort": "low"},
+                                 messages=[{"role": "user", "content": content}])
+    llm.record_usage(vmodel, msg.usage)
+    d = llm.parse_json("".join(b.text for b in msg.content if b.type == "text"))
+    i = int(d.get("pick", 0))
+    i = i if 0 <= i < len(keep) else 0
+    return {"cand": keep[i][0], "x": float(d.get("x", 0.5)), "y": float(d.get("y", 0.45)),
+            "r": max(0.03, min(0.3, float(d.get("r", 0.1))))}
+
+
+def energetic_track(path, seconds, seed=0, bpm=122):
+    """Original upbeat electronic loop (our own, so no copyright claims): four-on-the-floor kick,
+    off-beat hats, a driving bass line and a bright chord stab."""
+    SR = sound.SR
+    rng = np.random.default_rng(seed)
+    n = int(SR * (seconds + 0.5))
+    t = np.arange(n) / SR
+    beat = 60 / bpm
+    root = float(rng.choice([55.0, 58.27, 61.74]))           # A1, A#1, B1
+    prog = [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -2, 2]]   # i - VI - VII - v
+    mix = np.zeros(n)
+    # kick
+    kl = int(SR * 0.35)
+    kt = np.arange(kl) / SR
+    kick = np.sin(2 * np.pi * np.cumsum(48 + 110 * np.exp(-kt * 38)) / SR) * np.exp(-kt * 10)
+    # hat: high-passed noise burst
+    hl = int(SR * 0.06)
+    hat = np.diff(rng.standard_normal(hl + 1)) * np.exp(-np.arange(hl) / SR * 60) * 0.18
+    # clap on 2 and 4
+    cl = int(SR * 0.18)
+    clap = rng.standard_normal(cl) * np.exp(-np.arange(cl) / SR * 22) * 0.22
+    steps = int(seconds / (beat / 2)) + 2
+    for s in range(steps):
+        at = int(s * beat / 2 * SR)
+        if at >= n:
+            break
+        bar_pos = s % 8
+        if s % 2 == 0 and s >= 2:                 # kick from the second beat (tiny lift-off)
+            e = min(n, at + kl); mix[at:e] += kick[:e - at]
+        if s % 2 == 1:
+            e = min(n, at + hl); mix[at:e] += hat[:e - at]
+        if bar_pos in (2, 6) and s >= 4:
+            e = min(n, at + cl); mix[at:e] += clap[:e - at]
+    # bass: 8th notes, saw through a soft low-pass
+    bass = np.zeros(n)
+    for s in range(steps):
+        at = int(s * beat / 2 * SR)
+        if at >= n:
+            break
+        chord = prog[(s // 8) % len(prog)]
+        f = root * 2 ** (chord[0] / 12) * (2 if s % 4 == 3 else 1)
+        ln = min(n - at, int(SR * beat / 2 * 0.9))
+        tt = np.arange(ln) / SR
+        saw = 2 * ((f * tt) % 1) - 1
+        bass[at:at + ln] += saw * np.exp(-tt * 6) * 0.5
+    a = 0.12
+    for i in range(1, n):                         # one-pole low-pass
+        bass[i] = bass[i - 1] + a * (bass[i] - bass[i - 1])
+    mix += bass * 1.6
+    # chord stabs on the off-beat of each beat, two octaves up, with a short tail
+    stab = np.zeros(n)
+    for s in range(steps):
+        if s % 2 == 0:
+            continue
+        at = int(s * beat / 2 * SR)
+        if at >= n:
+            break
+        chord = prog[(s // 8) % len(prog)]
+        ln = min(n - at, int(SR * 0.25))
+        tt = np.arange(ln) / SR
+        tone = sum(np.sin(2 * np.pi * root * 4 * 2 ** (c / 12) * tt) +
+                   0.4 * np.sin(2 * np.pi * root * 8 * 2 ** (c / 12) * tt) for c in chord)
+        stab[at:at + ln] += tone * np.exp(-tt * 14) * 0.09
+    mix += stab
+    # riser over the first beat for the hook
+    rl = int(SR * beat * 2)
+    rt = np.arange(rl) / SR
+    mix[:rl] += rng.standard_normal(rl) * (rt / rt[-1]) ** 2 * 0.06
+    mix = np.tanh(mix * 1.4)
+    mix *= np.minimum(1, (seconds + 0.5 - t) / 0.6).clip(0, 1)   # fade out
+    mix /= np.max(np.abs(mix)) + 1e-9
+    d = int(SR * 0.008)
+    sound._write(path, np.stack([mix, np.concatenate([np.zeros(d), mix[:-d]])], axis=1) * 0.8)
+    return path
+
+
+def _wrap(draw, text, font, width):
+    lines, cur = [], ""
+    for w in text.split():
+        trial = (cur + " " + w).strip()
+        if draw.textlength(trial, font=font) <= width:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _ring(size, ring_w, fill_img=None):
+    """Circle of diameter `size`: optional image inside, yellow ring, soft shadow. RGBA."""
+    pad = 24
+    im = Image.new("RGBA", (size + pad * 2, size + pad * 2), (0, 0, 0, 0))
+    if fill_img is not None:
+        mask = Image.new("L", (size, size), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+        im.paste(fill_img.resize((size, size), Image.LANCZOS), (pad, pad), mask)
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        ImageDraw.Draw(sh).ellipse((pad, pad + 6, pad + size, pad + size + 6), fill=(0, 0, 0, 150))
+        sh = sh.filter(ImageFilter.GaussianBlur(12))
+        im = Image.alpha_composite(sh, im)
+    ImageDraw.Draw(im).ellipse((pad, pad, pad + size - 1, pad + size - 1), outline=YELLOW + (255,), width=ring_w)
+    return im
+
+
+def _pop(t, start, dur=0.28):
+    """Scale for a quick overshoot pop-in; 0 before start."""
+    if t < start:
+        return 0.0
+    x = (t - start) / dur
+    if x >= 1:
+        return 1.0
+    return 0.6 + 0.4 * x + 0.15 * np.sin(np.pi * x)
+
+
+def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0):
+    src = Image.open(img_path).convert("RGB")
+    sw, sh = src.size
+    fx, fy = focus["x"] * sw, focus["y"] * sh
+    fr = focus["r"] * sw
+    # cover-crop to 9:16 around the detail, at 1.10x output size so we can push in
+    Z = 1.10
+    cw, ch = int(W * Z), int(H * Z)
+    scale = max(cw / sw, ch / sh)
+    big = src.resize((int(sw * scale) + 1, int(sh * scale) + 1), Image.LANCZOS)
+    bx = int(min(max(fx * scale - cw / 2, 0), big.width - cw))
+    by = int(min(max(fy * scale - ch * 0.42, 0), big.height - ch))   # detail sits a little above centre
+    base = big.crop((bx, by, bx + cw, by + ch))
+    px, py, pr = fx * scale - bx, fy * scale - by, max(fr * scale, 60)   # detail in `base` pixels
+    # inset: the detail zoomed ~3x, in a big circle on the opposite side
+    inset_d = 470
+    zoom_src = pr * 1.05
+    crop = src.crop((int(fx - zoom_src / scale), int(fy - zoom_src / scale),
+                     int(fx + zoom_src / scale), int(fy + zoom_src / scale)))
+    inset = _ring(inset_d, 9, crop)
+    # bottom shade + headline (static layer)
+    shade = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    g = np.zeros((H, W, 4), np.uint8)
+    ramp = np.clip((np.arange(H) - H * 0.52) / (H * 0.30), 0, 1) ** 1.3 * 215
+    g[..., 3] = ramp[:, None].astype(np.uint8)
+    shade = Image.fromarray(g, "RGBA")
+    d = ImageDraw.Draw(shade)
+    size = 84
+    font = _font(size)
+    lines = _wrap(d, headline, font, W - 110)
+    while len(lines) > 5 and size > 60:
+        size -= 4
+        font = _font(size)
+        lines = _wrap(d, headline, font, W - 110)
+    lh = int(size * 1.04)
+    y0 = H - 330 - lh * len(lines)
+    for i, ln in enumerate(lines):
+        d.text((54, y0 + i * lh), ln, font=font, fill=(255, 255, 255, 255),
+               stroke_width=0, spacing=0)
+    base_np = np.asarray(base)
+    frames = int(seconds * FPS)
+    audio = os.path.join(workdir, "quick-music.wav")
+    energetic_track(audio, seconds, seed=seed)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+           "-r", str(FPS), "-i", "-", "-i", audio, "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out_path]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    ipos = None
+    for k in range(frames):
+        t = k / FPS
+        z = 1.0 + 0.07 * (t / seconds)  # slow one-way push-in toward the detail
+        vw, vh = cw / z, ch / z
+        ox = min(max(px - vw * (px / cw), 0), cw - vw)
+        oy = min(max(py - vh * (py / ch), 0), ch - vh)
+        fr_img = Image.fromarray(base_np[int(oy):int(oy + vh), int(ox):int(ox + vw)]).resize((W, H), Image.BILINEAR)
+        s_scr = W / vw
+        cx, cy, cr = (px - ox) * s_scr, (py - oy) * s_scr, pr * s_scr
+        frame = fr_img.convert("RGBA")
+        a = _pop(t, 0.5)
+        if a > 0:
+            dia = int(cr * 2 * 1.25 * a)
+            ring = _ring(max(dia, 40), 6)
+            frame.alpha_composite(ring, (int(cx - ring.width / 2), int(cy - ring.height / 2)))
+        b = _pop(t, 1.1)
+        if b > 0:
+            if ipos is None:   # choose once: the free corner farthest from the circle, clear of the text
+                best = None
+                for ix in (40, W - 40 - inset_d):
+                    for iy in (200, int((200 + y0 - 40 - inset_d) / 2), y0 - 40 - inset_d):
+                        mx, my = ix + inset_d / 2, iy + inset_d / 2
+                        gap = np.hypot(mx - cx, my - cy) - inset_d / 2 - cr * 1.25
+                        if best is None or gap > best[0]:
+                            best = (gap, ix, iy)
+                ipos = best[1:]
+            ix, iy = ipos
+            im = inset if b == 1.0 else inset.resize((int(inset.width * b), int(inset.height * b)))
+            frame.alpha_composite(im, (int(ix + inset_d / 2 + 24 - im.width / 2), int(iy + inset_d / 2 + 24 - im.height / 2)))
+        frame.alpha_composite(shade)
+        p.stdin.write(np.asarray(frame.convert("RGB")).tobytes())
+    p.stdin.close()
+    if p.wait() != 0:
+        raise RuntimeError("ffmpeg failed")
+    return out_path
+
+
+def make(story, cfg, workdir, out_path, seed=0):
+    cands = [c for c in footage.nasa(story["query"], per_page=6) if c.get("kind") == "image"]
+    if not cands:
+        cands = [c for c in footage.commons(story["query"]) if c.get("kind") == "image"]
+    pick = pick_and_locate(story, cfg, cands)
+    if not pick:
+        raise RuntimeError(f"no picture found for {story['query']}")
+    img = os.path.join(workdir, "quick-src.jpg")
+    if not footage._download(pick["cand"], img):
+        raise RuntimeError("download failed")
+    log(f"Quick post: {pick['cand'].get('title')} focus=({pick['x']:.2f},{pick['y']:.2f}) r={pick['r']:.2f}")
+    render(img, pick, story["headline"], out_path, workdir, seed=seed)
+    return pick["cand"]
+
+
+def trending_ig_audio(limit=8):
+    """Instagram Audio API (Facebook-login tokens only): trending music licensed for third-party
+    use, which can be attached to a Reel at publish time. Returns [(id, title, artist)]."""
+    from . import instagram
+    try:
+        uid = instagram.user_id()
+        r = http("GET", f"{instagram.base()}/ig_audio",
+                 params={"audio_type": "music", "user_id": uid, "access_token": instagram._tok()})
+        if r.status_code != 200:
+            return f"error {r.status_code}: {r.text[:300]}"
+        out = []
+        for a in (r.json().get("data") or [])[:limit]:
+            out.append({k: a.get(k) for k in ("id", "title", "display_artist", "artist_name", "duration_in_ms") if a.get(k)} or a)
+        return out
+    except Exception as e:  # noqa: BLE001
+        return f"error: {e}"
+
+
+def preview(cfg):
+    from . import gh
+    work = os.path.abspath("out/quick")
+    os.makedirs(work, exist_ok=True)
+    log("Instagram trending music check:", json.dumps(trending_ig_audio(), ensure_ascii=False)[:1500])
+    stories = json.loads(os.environ["QUICK_STORIES"]) if os.environ.get("QUICK_STORIES") else SAMPLES
+    for k, st in enumerate(stories):
+        out = os.path.join(work, f"quick-{k + 1}.mp4")
+        try:
+            cand = make(st, cfg, work, out, seed=k)
+        except Exception as e:  # noqa: BLE001
+            log(f"Quick sample {k + 1} failed: {e}")
+            continue
+        body = f"Quick post sample (not posted).\n\n{st['headline']}\n\nImage: {cand.get('title')} ({st['source']})"
+        _, url = gh.create_release_with_asset(f"quick-{os.environ.get('GITHUB_RUN_ID', 'local')}-{k + 1}",
+                                              f"Quick sample: {st['headline'][:60]}", body, out)
+        log(f"QUICK SAMPLE {k + 1}: {url}")

@@ -650,7 +650,7 @@ def cmd_stats():
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"generate": cmd_generate, "score": cmd_score, "preview": cmd_preview, "chat": cmd_chat, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
+    {"quick-preview": lambda: __import__("autopilot.quick", fromlist=["x"]).preview(load_config()), "generate": cmd_generate, "score": cmd_score, "preview": cmd_preview, "chat": cmd_chat, "post": lambda: cmd_post(sys.argv[2] if len(sys.argv) > 2 else None),
      "comments": cmd_comments, "command": cmd_command, "refresh-ig": cmd_refresh_ig,
      "trends": cmd_trends, "check": cmd_check, "stats": cmd_stats}.get(cmd, lambda: sys.exit(__doc__))()
 
