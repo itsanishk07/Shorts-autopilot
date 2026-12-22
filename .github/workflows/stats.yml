@@ -2,7 +2,7 @@ name: 7. Channel stats for the dashboard
 # Daily snapshot of followers, posts and views (YouTube + Instagram) into state/stats.json.
 on:
   schedule:
-    - cron: "37 22 * * *"      # 2:37 AM Dubai, before the daily run
+    - cron: "5 * * * *"        # hourly, just before the Growth desk sync at :20
   workflow_dispatch: {}
 permissions:
   contents: write

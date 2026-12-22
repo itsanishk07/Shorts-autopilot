@@ -24,35 +24,40 @@ def _check(r, what):
 _PID = None
 
 
+def _resolve():
+    """Find (page_id, page_token). FACEBOOK_PAGE_TOKEN may be a Page token, or a never-expiring
+    system-user token: a user token lists its Pages (with their Page tokens) under me/accounts.
+    If it fails, the Instagram token is tried the same way."""
+    want = os.environ.get("FACEBOOK_PAGE_ID", "").strip()
+    for name in ("FACEBOOK_PAGE_TOKEN", "INSTAGRAM_ACCESS_TOKEN"):
+        tok = os.environ.get(name, "").strip()
+        if not tok:
+            continue
+        acc = http("GET", f"{GRAPH}/me/accounts", params={"fields": "id,name,access_token", "access_token": tok})
+        pages = acc.json().get("data") if acc.status_code == 200 else None
+        if pages:
+            pick = next((p for p in pages if p.get("id") == want), pages[0])
+            if pick.get("access_token"):
+                return pick["id"], pick["access_token"]
+        me = http("GET", f"{GRAPH}/me", params={"fields": "id", "access_token": tok})
+        if me.status_code == 200 and acc.status_code != 200:
+            return me.json()["id"], tok          # it is a Page token itself (me/accounts is for users)
+        log(f"{name} gave no usable Facebook Page access")
+    raise RuntimeError("No working Facebook Page access. Add a system-user token as FACEBOOK_PAGE_TOKEN (see SETUP.md).")
+
+
 def page_id():
-    """With a Page token, the token itself tells us the real Page id (the profile.php id can differ)."""
-    global _PID
-    if _PID:
-        return _PID
-    tok = os.environ.get("FACEBOOK_PAGE_TOKEN", "").strip()
-    if tok:
-        r = http("GET", f"{GRAPH}/me", params={"fields": "id,name", "access_token": tok})
-        if r.status_code == 200 and r.json().get("id"):
-            _PID = r.json()["id"]
-            return _PID
-    _PID = env("FACEBOOK_PAGE_ID").strip()
+    global _PID, _TOKEN
+    if not _PID:
+        _PID, _TOKEN = _resolve()
     return _PID
 
 
 def page_token():
-    global _TOKEN
-    if _TOKEN:
-        return _TOKEN
-    tok = os.environ.get("FACEBOOK_PAGE_TOKEN", "").strip()
-    if not tok:
-        user_tok = env("INSTAGRAM_ACCESS_TOKEN").strip()
-        r = _check(http("GET", f"{GRAPH}/{page_id()}", params={"fields": "access_token", "access_token": user_tok}),
-                   "page token lookup")
-        tok = r.get("access_token") or ""
-        if not tok:
-            raise RuntimeError("Could not get a Page token. Add the FACEBOOK_PAGE_TOKEN secret (see SETUP.md).")
-    _TOKEN = tok
-    return tok
+    global _PID, _TOKEN
+    if not _TOKEN:
+        _PID, _TOKEN = _resolve()
+    return _TOKEN
 
 
 def page_name():
