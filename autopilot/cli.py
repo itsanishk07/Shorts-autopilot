@@ -97,6 +97,10 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
     -> best n scripts. Returns (ideas ready to produce, plan dict for the daily report)."""
     issue = agents.director_issue() if use_issue else None
     guidance = agents.owner_guidance(issue, owner) if issue else []
+    bank = list(cfg.get("owner_ideas") or [])
+    if bank and not topic:
+        guidance = guidance + ["Owner's idea bank: make at least one of today's videos from this list, "
+                               "best first, skipping any already in the used-topics list: " + " | ".join(bank)]
     items = trends.collect(cfg)
     used = state.get("used_topics", [])
     try:
