@@ -1,0 +1,36 @@
+name: 2026 recap sample
+# Renders the "2026 in space" recap reel. Nothing is posted: the files are kept as a private
+# workflow artifact (the Instagram-sound preview must not go public). Runs on claude/* pushes.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/recap.yml", "autopilot/recap.py"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter
+      - run: pip install -r requirements.txt
+      - run: python -c "from autopilot import recap; from autopilot.common import load_config; recap.build(load_config())"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          RECAP_AUDIO_ID: "30658351720421164"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recap-2026
+          path: |
+            out/recap/*.mp4
+            out/recap/recap.json
+          retention-days: 7
