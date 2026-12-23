@@ -22,16 +22,16 @@ W, H, FPS = 1080, 1920, 30
 
 # Checked against Royal Museums Greenwich, "Year in review: 2026 in space and astronomy".
 EVENTS = [
-    {"date": "MAR", "label": "DART'S PUSH MOVED TWO ASTEROIDS AROUND THE SUN", "q": "Dimorphos asteroid DART", "line": "the asteroid Dimorphos or the DART spacecraft"},
-    {"date": "APR 1", "label": "ARTEMIS II: HUMANS FARTHER FROM EARTH THAN EVER", "q": "Artemis II", "line": "the Artemis II mission: the crew, the SLS rocket or Orion near the Moon"},
-    {"date": "AUG 12", "label": "TOTAL SOLAR ECLIPSE OVER SPAIN AND ICELAND", "q": "total solar eclipse corona", "line": "a total solar eclipse with the corona visible"},
-    {"date": "AUG 12", "label": "PERSEIDS UNDER A MOONLESS SKY", "q": "Perseid meteor shower", "line": "a meteor streaking across a starry night sky"},
-    {"date": "AUG 28", "label": "A DEEP RED LUNAR ECLIPSE", "q": "lunar eclipse blood moon", "line": "a red Moon during a lunar eclipse"},
-    {"date": "AUG 30", "label": "THE ROMAN SPACE TELESCOPE LAUNCHES", "q": "Nancy Grace Roman Space Telescope", "line": "the Nancy Grace Roman Space Telescope"},
-    {"date": "NOV 14", "label": "STARSHIP'S UPPER STAGE CAUGHT BY THE TOWER", "q": None,
+    {"date": "MAR", "label": "DART'S PUSH MOVED TWO ASTEROIDS AROUND THE SUN", "q": ["DART Dimorphos", "Didymos Dimorphos", "DART spacecraft asteroid"], "line": "the asteroid Dimorphos or the DART spacecraft"},
+    {"date": "APR 1", "label": "ARTEMIS II: HUMANS FARTHER FROM EARTH THAN EVER", "q": ["Artemis II", "Artemis II Orion Moon"], "line": "the Artemis II mission: the crew, the SLS rocket or Orion near the Moon"},
+    {"date": "AUG 12", "label": "TOTAL SOLAR ECLIPSE OVER SPAIN AND ICELAND", "q": ["total solar eclipse corona", "total solar eclipse"], "line": "a total solar eclipse with the corona visible"},
+    {"date": "AUG 12", "label": "PERSEIDS UNDER A MOONLESS SKY", "q": ["Perseid meteor shower", "Perseid meteor"], "line": "a meteor streaking across a starry night sky"},
+    {"date": "AUG 28", "label": "A DEEP RED LUNAR ECLIPSE", "q": ["total lunar eclipse", "lunar eclipse"], "line": "a red Moon during a lunar eclipse"},
+    {"date": "AUG 30", "label": "THE ROMAN SPACE TELESCOPE LAUNCHES", "q": ["Roman Space Telescope", "Nancy Grace Roman Space Telescope"], "line": "the Nancy Grace Roman Space Telescope"},
+    {"date": "NOV 14", "label": "STARSHIP'S UPPER STAGE CAUGHT BY THE TOWER", "q": ["Starship Human Landing System", "Starship"], "line": "SpaceX Starship",
      "ai": "a giant stainless steel rocket upper stage being caught in mid-air by two huge mechanical arms on a launch tower at dusk, flames and steam, dramatic, photorealistic"},
-    {"date": "NOV 18", "label": "VOYAGER 1 IS ONE LIGHT-DAY FROM EARTH", "q": "Voyager spacecraft", "line": "the Voyager spacecraft"},
-    {"date": "DEC 7", "label": "ROMAN'S FIRST LOOK AT THE UNIVERSE", "q": "Roman Space Telescope galaxies deep field", "line": "a deep field of many galaxies"},
+    {"date": "NOV 18", "label": "VOYAGER 1 IS ONE LIGHT-DAY FROM EARTH", "q": ["Voyager spacecraft", "Voyager 1"], "line": "the Voyager spacecraft"},
+    {"date": "DEC 7", "label": "ROMAN'S FIRST LOOK AT THE UNIVERSE", "q": ["Hubble deep field galaxies", "Webb deep field galaxies"], "line": "a deep field of many galaxies"},
 ]
 
 
@@ -81,18 +81,22 @@ def fetch_pictures(cfg, work):
         path = os.path.join(work, f"ev{k}.jpg")
         got = False
         if ev.get("q"):
-            cands = []
-            for c in quick.search_nasa_full(ev["q"], n=8):
-                cands += quick._nasa_asset(c["nasa_id"])
+            cands, ids = [], set()
+            for q in ev["q"]:
+                for c in quick.search_nasa_full(q, n=6):
+                    if c["nasa_id"] not in ids and len(cands) < 10:
+                        ids.add(c["nasa_id"])
+                        cands += quick._nasa_asset(c["nasa_id"])
             thumbs, keep = [], []
-            for c in cands[:8]:
+            for c in cands[:10]:
                 b = footage._thumb_bytes(c)
                 if b:
                     thumbs.append(b)
                     keep.append(c)
             fit = llm.pick_images(f"A striking full-screen photo of {ev['line']}. Reject pictures with text, "
                                   "logos, diagrams, people at desks or press events.", thumbs, cfg)
-            order = [keep[i] for i in fit] if fit else ([] if fit is not None else keep)
+            # the date and label say what it is, so a loosely fitting NASA picture beats a gap
+            order = [keep[i] for i in fit] if fit else keep[:2]
             for c in order:
                 alts = [c, dict(c, url=c["url"].replace("~orig.", "~large."))]
                 if any(footage._download(a, path) for a in alts):
