@@ -380,6 +380,8 @@ def build(cfg):
                         "-c:v", "copy", "-c:a", "aac", "-shortest", outs["ig_preview"]], check=True)
     json.dump({"bpm": bpm, "beats": beats[:8], "events": [p["date"] + " " + p["label"] for p in pics]},
               open(os.path.join(work, "recap.json"), "w"), indent=1)
+    outs["silent"] = os.path.join(work, "recap-2026-silent.mp4")   # for adding the trending sound by hand in an app
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", outs["youtube"], "-c:v", "copy", "-an", outs["silent"]], check=True)
     sheet = os.path.join(work, "recap-frames.jpg")
     ts = [1.5, 4, 6.5, 9, 11, 13, 15.5, 18, 19.5, 21]
     tiles = []
@@ -401,6 +403,8 @@ def build(cfg):
         log("RECAP SAMPLE:", url)
         if tiles:
             _, surl = gh.create_release_with_asset(tag + "-frames", "2026 recap frames", "Contact sheet.", sheet)
+        _, qurl = gh.create_release_with_asset(tag + "-silent", "2026 recap, no sound", "For adding the sound in the app.", outs["silent"])
+        log("RECAP SILENT:", qurl)
             log("RECAP FRAMES:", surl)
     log("Recap files:", outs)
     return outs
