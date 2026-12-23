@@ -101,6 +101,13 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
     if bank and not topic:
         guidance = guidance + ["Owner's idea bank: make at least one of today's videos from this list, "
                                "best first, skipping any already in the used-topics list: " + " | ".join(bank)]
+    tonight = cfg.get("tonight_topics") or {}
+    if not topic and str(tonight.get("utc_date")) == today() and tonight.get("topics"):
+        guidance = guidance + ["The owner picked tonight's topics. Make one video for EACH of these, in this "
+                               "order, before any other idea, and never drop them for scoring lower: "
+                               + " | ".join(tonight["topics"])
+                               + (". Notes: " + tonight["notes"] if tonight.get("notes") else "")]
+        log("Tonight's owner topics:", " | ".join(tonight["topics"]))
     items = trends.collect(cfg)
     used = state.get("used_topics", [])
     try:
