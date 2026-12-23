@@ -355,7 +355,7 @@ def preview(cfg):
             r = http("GET", f"{instagram.base()}/{aid.strip()}", params={"access_token": instagram._tok(), "user_id": instagram.user_id()})
             log(f"Audio {aid}: {r.status_code} {r.text[:800]}")
         for q in ("Casa Da Orgia", "DJ TIUSSI", "Casa Da Orgia DJ TIUSSI Mc Lczin", "motojinii", "Mc Lczin"):
-            log(f"Search {q}:", json.dumps(trending_ig_audio(query=q) + trending_ig_audio(query=q, kind="original_sound"), ensure_ascii=False)[:900])
+            log(f"Search {q}:", json.dumps([trending_ig_audio(query=q), trending_ig_audio(query=q, kind="original_sound")], ensure_ascii=False)[:900])
         return
     work = os.path.abspath("out/quick")
     os.makedirs(work, exist_ok=True)
