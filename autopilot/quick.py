@@ -349,6 +349,14 @@ def trending_ig_audio(limit=8, query=None, kind="music"):
 
 def preview(cfg):
     from . import gh
+    if os.environ.get("AUDIO_LOOKUP"):
+        from . import instagram
+        for aid in os.environ["AUDIO_LOOKUP"].split(","):
+            r = http("GET", f"{instagram.base()}/{aid.strip()}", params={"access_token": instagram._tok()})
+            log(f"Audio {aid}: {r.status_code} {r.text[:800]}")
+        for q in ("year end recap", "2026 recap", "new year"):
+            log(f"Search {q}:", json.dumps(trending_ig_audio(query=q), ensure_ascii=False)[:900])
+        return
     work = os.path.abspath("out/quick")
     os.makedirs(work, exist_ok=True)
     if os.environ.get("QUICK_PLAN"):   # dry run of the daily planner: no issue, no posting
