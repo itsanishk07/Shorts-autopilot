@@ -665,7 +665,7 @@ def cmd_stats():
         row = {"followers": int(me.get("followers_count", 0)), "posts": int(me.get("media_count", 0))}
         views = 0
         for m in instagram._try(f"{uid}/media", fields="id,media_type", limit=100).get("data", []):
-            ins = instagram._try(f"{m['id']}/insights", metric="views").get("data", [])
+            ins = instagram._try(f"{m['id']}/insights", metric="views").get("data", [])   # needs instagram_manage_insights
             views += sum(int((v.get("values") or [{}])[0].get("value", 0)) for v in ins)
         row["views"] = views
         snap["Instagram"] = row
@@ -679,7 +679,12 @@ def cmd_stats():
                       params={"fields": "followers_count", "access_token": tok}).json()
             vids = http("GET", f"{facebook.GRAPH}/{facebook.page_id()}/video_reels",
                         params={"fields": "id", "limit": 100, "access_token": tok}).json().get("data", [])
-            snap["Facebook"] = {"followers": int(pg.get("followers_count", 0) or 0), "posts": len(vids), "views": 0}
+            views = 0
+            for v in vids:
+                ins = http("GET", f"{facebook.GRAPH}/{v['id']}/video_insights",
+                           params={"metric": "fb_reels_total_plays", "access_token": tok}).json().get("data", [])
+                views += sum(int((x.get("values") or [{}])[0].get("value", 0) or 0) for x in ins)
+            snap["Facebook"] = {"followers": int(pg.get("followers_count", 0) or 0), "posts": len(vids), "views": views}
         except Exception as e:  # noqa: BLE001
             log("Facebook stats failed:", str(e)[:200])
     if not snap:
