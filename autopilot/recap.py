@@ -30,7 +30,7 @@ EVENTS = [
     {"date": "AUG 30", "label": "THE ROMAN SPACE TELESCOPE LAUNCHES", "q": ["Roman Space Telescope", "Nancy Grace Roman Space Telescope"], "line": "the Nancy Grace Roman Space Telescope"},
     {"date": "NOV 14", "label": "STARSHIP'S UPPER STAGE CAUGHT BY THE TOWER", "q": ["Starship Human Landing System", "Starship"], "line": "SpaceX Starship",
      "ai": "a giant stainless steel rocket upper stage being caught in mid-air by two huge mechanical arms on a launch tower at dusk, flames and steam, dramatic, photorealistic"},
-    {"date": "NOV 18", "label": "VOYAGER 1 IS ONE LIGHT-DAY FROM EARTH", "q": ["Voyager spacecraft", "Voyager 1"], "line": "the Voyager spacecraft"},
+    {"date": "NOV 18", "label": "VOYAGER 1 IS ONE LIGHT-DAY FROM EARTH", "q": ["Voyager", "Voyager spacecraft illustration", "Voyager golden record", "Voyager 1 interstellar"], "line": "the Voyager spacecraft"},
     {"date": "DEC 7", "label": "ROMAN'S FIRST LOOK AT THE UNIVERSE", "q": ["Hubble deep field galaxies", "Webb deep field galaxies"], "line": "a deep field of many galaxies"},
 ]
 
@@ -192,7 +192,8 @@ def render(pics, beats, seconds, out_path, audio_path, fw=None):
     # timeline in beats: fill pieces, then one event per beat, then the finale
     fill_end = min(n_pieces, max(8, len(grid) - len(pics) - 4))
     ev_start = fill_end + 1                    # one beat of full "2026" before the drop
-    ev_end = ev_start + len(pics)
+    per = 2 if period < 0.6 else 1          # each event holds about one second
+    ev_end = ev_start + len(pics) * per
     t_ev = grid[ev_start] if ev_start < len(grid) else seconds * 0.55
     t_fin = grid[ev_end] if ev_end < len(grid) else seconds - 2.5
     labelled = [_label(p["img"].resize((W, H)), p["date"], p["label"]) for p in pics]
@@ -238,9 +239,9 @@ def render(pics, beats, seconds, out_path, audio_path, fw=None):
                 if pulse > 0:
                     out = np.clip(out.astype(np.float32) + 255 * pulse * (mask[..., None] / 255), 0, 255).astype(np.uint8)
         elif t < t_fin:
-            i = sum(1 for g in grid[ev_start:ev_end] if g <= t) - 1
+            i = (sum(1 for g in grid[ev_start:ev_end] if g <= t) - 1) // per
             i = max(0, min(len(labelled) - 1, i))
-            since = t - grid[ev_start + i]
+            since = t - grid[ev_start + i * per]
             im = labelled[i]
             zz = 1 + 0.03 * since
             out = np.asarray(im.crop((int(W * (1 - 1 / zz) / 2), int(H * (1 - 1 / zz) / 2),
@@ -307,7 +308,7 @@ def build(cfg):
     pics = fetch_pictures(cfg, work)
     if len(pics) < 5:
         raise RuntimeError(f"only {len(pics)} event pictures found")
-    fw = fireworks_frames(work, 3.0, 90)
+    fw = fireworks_frames(work, 7.0, 210)
     own = os.path.join(work, "own.wav")
     quick.energetic_track(own, seconds, seed=2026, bpm=min(130, max(90, bpm if bpm < 140 else bpm / 2)))
     outs = {"youtube": os.path.join(work, "recap-2026.mp4")}
