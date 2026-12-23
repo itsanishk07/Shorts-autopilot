@@ -403,8 +403,8 @@ def build(cfg):
         log("RECAP SAMPLE:", url)
         if tiles:
             _, surl = gh.create_release_with_asset(tag + "-frames", "2026 recap frames", "Contact sheet.", sheet)
+            log("RECAP FRAMES:", surl)
         _, qurl = gh.create_release_with_asset(tag + "-silent", "2026 recap, no sound", "For adding the sound in the app.", outs["silent"])
         log("RECAP SILENT:", qurl)
-            log("RECAP FRAMES:", surl)
     log("Recap files:", outs)
     return outs
