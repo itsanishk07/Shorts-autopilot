@@ -126,6 +126,15 @@ comments:
 
 # The owner's own video ideas (Anish, 2026-12-22), best critic score first. The writer makes at
 # least one of these each night until they are used, sharpening the angle as the critic asked.
+# One-night topic list from the owner. Used only by the run whose UTC date matches
+# (21:00 UTC on 2026-12-23 = 1 AM Dubai on 24 Dec).
+tonight_topics:
+  utc_date: "2026-12-23"
+  topics:
+    - "Parallel universes: what real physics says (many-worlds, the multiverse), tied to Avengers: Doomsday in cinemas now"
+    - "Could an all-desert planet like Dune's Arrakis have breathable air? (where Earth's oxygen really comes from), tied to Dune: Part Three"
+    - "Would a Dune stillsuit really keep you alive? (how much water a body loses and what can be recycled)"
+  notes: "Avengers: Doomsday and Dune: Part Three opened the same weekend (Dec 18-20, 2026). Do not quote box-office numbers. Use no film clips or posters: science pictures and AI stills only."
 owner_ideas:
   - "Musk's plan for a Moon city vs what the Moon allows (date every Musk claim)"
   - "Virgin Galactic's space plane and its feathering tail"
