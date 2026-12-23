@@ -318,5 +318,27 @@ def build(cfg):
                         "-c:v", "copy", "-c:a", "aac", "-shortest", outs["ig_preview"]], check=True)
     json.dump({"bpm": bpm, "beats": beats[:8], "events": [p["date"] + " " + p["label"] for p in pics]},
               open(os.path.join(work, "recap.json"), "w"), indent=1)
+    sheet = os.path.join(work, "recap-frames.jpg")
+    ts = [1.5, 4, 6.5, 9, 11, 13, 15.5, 18, 19.5, 21]
+    tiles = []
+    for i, t in enumerate(ts):
+        fp = os.path.join(work, f"sheet{i}.jpg")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(t), "-i", outs["youtube"], "-frames:v", "1",
+                        "-vf", "scale=216:384", fp], check=False)
+        if os.path.exists(fp):
+            tiles.append(Image.open(fp))
+    if tiles:
+        sh = Image.new("RGB", (216 * 5, 384 * 2))
+        for i, im in enumerate(tiles):
+            sh.paste(im, (216 * (i % 5), 384 * (i // 5)))
+        sh.save(sheet, quality=88)
+    if os.environ.get("GITHUB_TOKEN"):   # our own music only: safe to share by link
+        from . import gh
+        tag = f"recap-{os.environ.get('GITHUB_RUN_ID', 'local')}"
+        _, url = gh.create_release_with_asset(tag, "2026 recap sample (not posted)", "Sample for review. Our own music.", outs["youtube"])
+        log("RECAP SAMPLE:", url)
+        if tiles:
+            _, surl = gh.create_release_with_asset(tag + "-frames", "2026 recap frames", "Contact sheet.", sheet)
+            log("RECAP FRAMES:", surl)
     log("Recap files:", outs)
     return outs

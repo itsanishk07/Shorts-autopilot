@@ -7,7 +7,7 @@ on:
     paths: [".github/workflows/recap.yml", "autopilot/recap.py"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   recap:
     runs-on: ubuntu-latest
@@ -20,6 +20,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -c "from autopilot import recap; from autopilot.common import load_config; recap.build(load_config())"
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
           INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
