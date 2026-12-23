@@ -352,9 +352,9 @@ def preview(cfg):
     if os.environ.get("AUDIO_LOOKUP"):
         from . import instagram
         for aid in os.environ["AUDIO_LOOKUP"].split(","):
-            r = http("GET", f"{instagram.base()}/{aid.strip()}", params={"access_token": instagram._tok()})
+            r = http("GET", f"{instagram.base()}/{aid.strip()}", params={"access_token": instagram._tok(), "user_id": instagram.user_id()})
             log(f"Audio {aid}: {r.status_code} {r.text[:800]}")
-        for q in ("year end recap", "2026 recap", "new year"):
+        for q in ("LUZ ROJA bxkq", "luz roja slowed", "bxkq"):
             log(f"Search {q}:", json.dumps(trending_ig_audio(query=q), ensure_ascii=False)[:900])
         return
     work = os.path.abspath("out/quick")
