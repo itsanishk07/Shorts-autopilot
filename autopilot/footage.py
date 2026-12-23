@@ -60,7 +60,8 @@ def pixabay(query, per_page=10):
         f = vids.get("large") or vids.get("medium") or {}
         if f.get("url") and (f.get("height") or 1080) >= 720:
             out.append({"url": f["url"], "credit": f'Pixabay / {h.get("user", "")}', "kind": "video",
-                        "duration": h.get("duration", 5), "id": f"pixabay-{h['id']}"})
+                        "duration": h.get("duration", 5), "id": f"pixabay-{h['id']}",
+                        "thumb": f.get("thumbnail") or (vids.get("medium") or {}).get("thumbnail")})
     return out
 
 
@@ -348,11 +349,12 @@ def fit_ok(c):
 def _choose(cands, beat, limit, workdir, bi, seen, cfg, spares=None):
     """Let the picture editor rank candidates against the spoken line, then download the best.
     Approved pictures that don't fit in this beat go to `spares` for beats that found nothing."""
-    stills = [c for c in cands if c.get("kind") == "image"]
-    order = cands
+    stills = [c for c in cands if c.get("kind") == "image" or (c.get("kind") == "video" and c.get("thumb"))]
+    # without the picture editor, stock video is never trusted (it was often off-topic)
+    order = [c for c in cands if not c.get("id", "").startswith(("pixabay-", "pexels-"))]
     if cfg is not None and stills:
         thumbs, idx = [], []
-        for i, c in enumerate(stills[:8]):
+        for i, c in enumerate(stills[:10]):
             b = _thumb_bytes(c)
             if b:
                 thumbs.append(b)
@@ -360,7 +362,10 @@ def _choose(cands, beat, limit, workdir, bi, seen, cfg, spares=None):
         fit = llm.pick_images(beat.get("text", ""), thumbs, cfg)
         if fit is not None:
             order = [stills[idx[i]] for i in fit]
-            log(f"Picture editor: {len(order)}/{len(thumbs)} fit \"{beat.get('text', '')[:50]}\"")
+            # moving footage first: real motion beats a slow zoom on a still
+            order = [c for c in order if c.get("kind") == "video"] + [c for c in order if c.get("kind") != "video"]
+            log(f"Picture editor: {len(order)}/{len(thumbs)} fit \"{beat.get('text', '')[:50]}\" "
+                f"({sum(1 for c in order if c.get('kind') == 'video')} moving)")
     got = []
     for c in order:
         if len(got) >= limit:
@@ -403,6 +408,15 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
                         log(f"{name} search failed: {e}")
                         hits = []
                     cands += [c for c in hits[:4] if c["id"] not in seen and c["id"] not in {x["id"] for x in cands}]
+            for name in ("pixabay", "pexels"):     # moving footage, only if the picture editor approves it
+                if name not in real or cfg is None or not beat.get("visual"):
+                    continue
+                try:
+                    hits = SOURCES[name](beat["visual"])
+                except Exception as e:  # noqa: BLE001
+                    log(f"{name} search failed: {e}")
+                    hits = []
+                cands += [c for c in hits[:3] if c["id"] not in seen and c.get("thumb")]
             got += _choose(cands, beat, limit, workdir, bi, seen, cfg, spares)
         framings = ["", "Close-up detail of the same scene. "]
         k = 0
@@ -428,7 +442,7 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
                         hits = []
                     cands += [c for c in hits[:4] if c["id"] not in seen and c["id"] not in {x["id"] for x in cands}]
             got += _choose(cands, beat, 1, workdir, bi, seen, cfg)
-        if not got:
+        if not got and cfg is None:   # unvetted stock only when there is no picture editor at all
             for name in ("pixabay", "pexels"):
                 if name not in real or got:
                     continue
