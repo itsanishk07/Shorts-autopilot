@@ -251,11 +251,15 @@ def _clean_secret(name, pattern=r"[A-Za-z0-9_\-]{20,}"):
     return max(parts, key=len) if parts else ""
 
 
+_CF_OUT = False
+
+
 def cloudflare_image(prompt, path, seed):
     """Cloudflare Workers AI free allowance (10,000 neurons/day, roughly a few hundred images).
     Needs CF_ACCOUNT_ID and CF_API_TOKEN secrets (SETUP.md, optional step)."""
     acct, token = _clean_secret("CF_ACCOUNT_ID", r"\b[0-9a-f]{32}\b"), _clean_secret("CF_API_TOKEN")
-    if not (acct and token):
+    global _CF_OUT
+    if not (acct and token) or _CF_OUT:
         return None
     model = os.environ.get("CF_IMAGE_MODEL") or "@cf/black-forest-labs/flux-1-schnell"
     try:
@@ -267,6 +271,8 @@ def cloudflare_image(prompt, path, seed):
         return None
     if r.status_code != 200:
         log("Cloudflare image:", r.status_code, r.text[:200])
+        if r.status_code == 429:   # daily free allowance used up: stop asking for the rest of this run
+            _CF_OUT = True
         return None
     import base64
     img = (r.json().get("result") or {}).get("image")
