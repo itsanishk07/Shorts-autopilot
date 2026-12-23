@@ -124,7 +124,7 @@ def _wait(cid):
     raise RuntimeError("Instagram processing timed out")
 
 
-def publish_reel(video_url, caption, audio_query=None, audio_id=None, fallback_url=None):
+def publish_reel(video_url, caption, audio_query=None, audio_id=None, fallback_url=None, require_audio=False):
     """audio_id attaches one exact Instagram sound (the video's own audio is muted). If Instagram
     refuses it, fallback_url (a copy with our own music) is posted instead, never a silent reel."""
     uid = user_id()
@@ -136,6 +136,8 @@ def publish_reel(video_url, caption, audio_query=None, audio_id=None, fallback_u
             _wait(cid)
             log(f"Instagram music: {audio.get('title') or audio['audio_id']} {audio.get('display_artist') or ''}")
         except Exception as e:  # noqa: BLE001  post with our own soundtrack instead
+            if require_audio:
+                raise RuntimeError(f"Instagram would not attach the chosen sound: {str(e)[:300]}")
             log("Instagram would not attach the track, using our own music:", str(e)[:300])
             cid = None
             if fallback_url:
