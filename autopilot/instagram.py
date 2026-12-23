@@ -113,27 +113,36 @@ def _container(uid, video_url, caption, audio):
     return _post(f"{uid}/media", **data)["id"]
 
 
-def publish_reel(video_url, caption, audio_query=None):
-    uid = user_id()
-    audio = find_audio(audio_query)
-    cid = None
-    if audio:
-        try:
-            cid = _container(uid, video_url, caption, audio)
-            log(f"Instagram music: {audio.get('title')} by {audio.get('display_artist')}")
-        except Exception as e:  # noqa: BLE001  post with our own soundtrack instead
-            log("Instagram would not attach the track, using our own music:", str(e)[:300])
-    if not cid:
-        cid = _container(uid, video_url, caption, None)
+def _wait(cid):
     for _ in range(60):  # up to ~10 min
         time.sleep(10)
         s = _get(cid, fields="status_code,status")
         if s.get("status_code") == "FINISHED":
-            break
+            return
         if s.get("status_code") in ("ERROR", "EXPIRED"):
             raise RuntimeError(f"Instagram processing error: {s}")
-    else:
-        raise RuntimeError("Instagram processing timed out")
+    raise RuntimeError("Instagram processing timed out")
+
+
+def publish_reel(video_url, caption, audio_query=None, audio_id=None, fallback_url=None):
+    """audio_id attaches one exact Instagram sound (the video's own audio is muted). If Instagram
+    refuses it, fallback_url (a copy with our own music) is posted instead, never a silent reel."""
+    uid = user_id()
+    audio = {"audio_id": audio_id} if audio_id else find_audio(audio_query)
+    cid = None
+    if audio:
+        try:
+            cid = _container(uid, video_url, caption, audio)
+            _wait(cid)
+            log(f"Instagram music: {audio.get('title') or audio['audio_id']} {audio.get('display_artist') or ''}")
+        except Exception as e:  # noqa: BLE001  post with our own soundtrack instead
+            log("Instagram would not attach the track, using our own music:", str(e)[:300])
+            cid = None
+            if fallback_url:
+                video_url = fallback_url
+    if not cid:
+        cid = _container(uid, video_url, caption, None)
+        _wait(cid)
     pid = _post(f"{uid}/media_publish", creation_id=cid)["id"]
     link = _get(pid, fields="permalink").get("permalink", "")
     log("Instagram reel published:", link)
