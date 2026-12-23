@@ -55,7 +55,8 @@ footage:
   # (free licences, credited in the description), then "ai" = a free AI-generated cinematic
   # image of exactly what the line says. Add "pixabay"/"pexels" to allow tag-matched stock
   # clips as a last resort (they were often off-topic). Beats with nothing get a title card.
-  sources: ["nasa", "commons", "ai"]
+  # "pixabay" = free moving stock footage, used only when the Haiku picture editor says it shows the line.
+  sources: ["nasa", "commons", "pixabay", "ai"]
   # Skip an idea when more than this share of its beats found no fitting visual
   max_empty_beats: 0.4
 

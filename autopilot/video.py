@@ -72,15 +72,17 @@ def _still_shot(src, dst, seconds, cfg, move):
     n = max(1, int(round(seconds * fps)))
     # always a slow push-in, never zooming back out: alternating in/out shots read as a pumping
     # "forward and back" motion. The sideways drift keeps one direction for the whole video.
-    rate = 0.012 * seconds                     # about 1.2% zoom per second, capped
-    z0, z1 = 1.0, 1.0 + min(0.06, rate)
-    dx = (1 if (move // 2) % 2 == 0 else -1) * 0.02
+    # Constant-speed push-in straight to the centre: no easing (easing slows to a stop at every
+    # cut, which reads as "pumping"), no sideways drift (alternating drift read as back-and-forth).
+    rate = 0.008 * seconds                     # about 0.8% zoom per second, capped
+    z0, z1 = 1.0, 1.0 + min(0.04, rate)
+    dx = 0.0
     dy = 0.0
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                           "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset",
                           "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", dst], stdin=subprocess.PIPE)
     for f in range(n):
-        x = _ease(f / max(1, n - 1))
+        x = f / max(1, n - 1)
         z = z0 + (z1 - z0) * x
         cw, ch = W * 1.2 / z, H * 1.2 / z          # visible window in resized-source pixels
         cx = im.width / 2 + dx * im.width * (x - 0.5)
@@ -206,7 +208,7 @@ def write_ass(words, path, cfg, total, beats=None, times=None):
             cur = []
     if cur:
         chunks.append(cur)
-    y = int(H * 0.66)
+    y = int(H * float(v.get("caption_y", 0.72)))   # a little lower than centre, above the app's buttons
     for ci, chunk in enumerate(chunks):
         nxt = chunks[ci + 1][0]["start"] if ci + 1 < len(chunks) else total
         chunk_end = min(nxt, chunk[-1]["end"] + 0.6)
