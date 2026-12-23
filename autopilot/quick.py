@@ -429,7 +429,7 @@ def plan_story(cfg, state):
     seen, cands = set(), []
     for q in qs:
         for c in search_nasa_full(q, n=4):
-            if c["nasa_id"] and c["nasa_id"] not in seen:
+            if c["nasa_id"] and c["nasa_id"] not in seen and c["nasa_id"] not in state.get("used_quick_ids", []):
                 seen.add(c["nasa_id"])
                 cands.append(c)
     if not cands:
@@ -437,8 +437,9 @@ def plan_story(cfg, state):
     text = "\n".join(f"- id {c['nasa_id']} ({c['date']}) {c['title']}: {c['caption']}" for c in cands[:30])
     res = llm.generate(PICK_PROMPT.format(name=name, used=used, cands=text), cfg, role="writer")
     out = []
+    done = set(state.get("used_quick_ids", []))
     for story in (res.get("options") or [res])[:3]:
-        if story.get("nasa_id") not in seen:
+        if story.get("nasa_id") not in seen or story.get("nasa_id") in done:   # never the same picture twice
             continue
         story["query"] = next((c["title"] for c in cands if c["nasa_id"] == story["nasa_id"]), "")
         story["caption_src"] = next((c["caption"] for c in cands if c["nasa_id"] == story["nasa_id"]), "")
@@ -502,5 +503,6 @@ def daily(cfg, state, labels):
             "review": {"overall": story.get("score"), "verdict": "quick post", "note": story.get("why", "")}}
     issue = gh.create_issue(f"Review (quick): {story['title']}", gh.write_meta(issue_body(meta), meta), labels + ["quick"])
     state.setdefault("used_quick", []).append(story["title"])
+    state.setdefault("used_quick_ids", []).append(story["nasa_id"])
     log(f"Created quick review issue #{issue['number']}")
     return issue
