@@ -111,6 +111,8 @@ posting:
   youtube: "api"               # "manual", "api", or "off". api: uploads public; if YouTube locks it private, falls back to a manual upload kit
   youtube_privacy: "public"
   instagram: true
+  # Dates (UTC) whose 6:30 PM Dubai slot is kept free for a special post; the queue waits one slot.
+  hold_evening_slot: ["2026-12-27"]
   facebook: true               # needs FACEBOOK_PAGE_ID (+ FACEBOOK_PAGE_TOKEN) secrets
   youtube_category_id: "27"    # category the uploaded video is filed under
   timezone_note: "Post times are set in .github/workflows/post.yml (cron, UTC)."
@@ -129,6 +131,15 @@ comments:
 # least one of these each night until they are used, sharpening the angle as the critic asked.
 # One-night topic list from the owner. Used only by the run whose UTC date matches
 # (21:00 UTC on 2026-12-23 = 1 AM Dubai on 24 Dec).
+# One special Instagram-only post (workflow "Special post", Sunday Dec 27, about 6:30 PM Dubai).
+# Instagram plays the owner's chosen trending sound; Anish posts YouTube/Facebook by hand.
+recap_post:
+  date: "2026-12-27"
+  title: "2026 in space recap"
+  audio_id: "30658351720421164"
+  video_url: "https://github.com/itsanishk07/Shorts-autopilot/releases/download/recap-51262614137-silent/recap-2026-silent.mp4"
+  fallback_url: "https://github.com/itsanishk07/Shorts-autopilot/releases/download/recap-51262614137/recap-2026.mp4"
+  caption: "2026 in space 🚀 Artemis II flew humans farther than ever, two eclipses, DART's asteroid push, Roman's first look, Voyager one light-day out. What a year. Which moment was your favourite? 👇\n\n#space #2026recap #yearinreview #artemis #nasa #astronomy #eclipse #voyager"
 tonight_topics:
   utc_date: "2026-12-23"
   topics:
