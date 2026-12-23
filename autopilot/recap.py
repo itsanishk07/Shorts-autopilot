@@ -15,7 +15,7 @@ import subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from . import footage, llm, quick
+from . import footage, llm, quick, sound
 from .common import http, log
 
 W, H, FPS = 1080, 1920, 30
@@ -33,6 +33,67 @@ EVENTS = [
     {"date": "NOV 18", "label": "VOYAGER 1 IS ONE LIGHT-DAY FROM EARTH", "q": ["Voyager", "Voyager spacecraft illustration", "Voyager golden record", "Voyager 1 interstellar"], "line": "the Voyager spacecraft"},
     {"date": "DEC 7", "label": "ROMAN'S FIRST LOOK AT THE UNIVERSE", "q": ["Hubble deep field galaxies", "Webb deep field galaxies"], "line": "a deep field of many galaxies"},
 ]
+
+
+# ------------------------------------------------------------------ music
+def latin_track(path, seconds, bpm=128, seed=2026, offset=0.0):
+    """Our own light, summery Latin-dance loop (no samples, no borrowed melody): a dembow groove,
+    a soft round bass, shaker, and bright marimba chords on a I-V-vi-IV progression."""
+    SR = sound.SR
+    rng = np.random.default_rng(seed)
+    n = int(SR * (seconds + 0.6))
+    six = 60 / bpm / 4                                   # one sixteenth note
+    mix = np.zeros(n)
+
+    def put(sig, at, gain=1.0):
+        a = int((at + offset) * SR)
+        if a < n:
+            e = min(n, a + len(sig))
+            mix[a:e] += sig[:e - a] * gain
+
+    def env(sec, decay):
+        tt = np.arange(int(SR * sec)) / SR
+        return tt, np.exp(-tt * decay)
+
+    kt, ke = env(0.22, 18)
+    kick = np.sin(2 * np.pi * np.cumsum(50 + 70 * np.exp(-kt * 45)) / SR) * ke * 0.75
+    st, se = env(0.12, 34)
+    rim = (rng.standard_normal(len(st)) * 0.35 + np.sin(2 * np.pi * 1800 * st) * 0.4) * se * 0.32
+    ht, he = env(0.04, 90)
+    shaker = np.diff(rng.standard_normal(len(ht) + 1)) * he * 0.07
+    root = 174.61                                        # F3: a sunny major key
+    prog = [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]]          # I - V - vi - IV
+    mt, me = env(0.32, 9)
+    def marimba(f):
+        return (np.sin(2 * np.pi * f * mt) + 0.25 * np.sin(2 * np.pi * f * 4 * mt) * np.exp(-mt * 30)) * me
+    bt, be = env(0.30, 5)
+    steps = int(seconds / six) + 2
+    for k in range(steps):
+        t0 = k * six
+        pos = k % 16
+        bar = k // 16
+        chord = prog[bar % 4]
+        if k >= 16 or pos in (0, 8):                         # groove settles in after one bar
+            if pos in (0, 4, 8, 12):
+                put(kick, t0)
+            if pos in (3, 6, 11, 14) and k >= 16:
+                put(rim, t0)
+        put(shaker, t0, 1.0 if pos % 2 else 0.55)
+        if pos in (0, 3, 8, 11):                              # round sine bass, tresillo feel
+            f = root / 2 * 2 ** (chord[0] / 12)
+            put(np.sin(2 * np.pi * f * bt) * be * np.minimum(1, bt * 200) * 0.38, t0)
+        if pos in (2, 6, 10, 13):                             # off-beat marimba chords
+            put(sum(marimba(root * 2 * 2 ** (c / 12)) for c in chord) * 0.07, t0)
+        if pos in (0, 3, 6, 10, 12) and k >= 32:               # a little arpeggio sparkle later on
+            c = chord[(k // 2) % 3]
+            put(marimba(root * 4 * 2 ** (c / 12)) * 0.05, t0)
+    mix = np.tanh(mix * 1.1)
+    t = np.arange(n) / SR
+    mix *= np.clip((seconds + 0.6 - t) / 0.8, 0, 1)
+    mix /= np.max(np.abs(mix)) + 1e-9
+    d = int(SR * 0.006)
+    sound._write(path, np.stack([mix, np.concatenate([np.zeros(d), mix[:-d]])], axis=1) * 0.75)
+    return path
 
 
 # ------------------------------------------------------------------ beats
@@ -310,7 +371,7 @@ def build(cfg):
         raise RuntimeError(f"only {len(pics)} event pictures found")
     fw = fireworks_frames(work, 7.0, 210)
     own = os.path.join(work, "own.wav")
-    quick.energetic_track(own, seconds, seed=2026, bpm=min(130, max(90, bpm if bpm < 140 else bpm / 2)))
+    latin_track(own, seconds, bpm=bpm if 90 <= bpm <= 140 else 128, offset=beats[0] % (60 / bpm))  # on the video's beat grid
     outs = {"youtube": os.path.join(work, "recap-2026.mp4")}
     render(pics, beats, seconds, outs["youtube"], own, fw)
     if song:   # owner's preview only: same video with the Instagram sound, never uploaded anywhere public
