@@ -399,8 +399,15 @@ def cmd_recap_post():
         log("No special post today.")
         return
     from . import instagram
-    link = instagram.publish_reel(rp["video_url"], rp["caption"], audio_id=str(rp["audio_id"]),
-                                  fallback_url=rp.get("fallback_url"))
+    try:   # the trending song is the point of this post: without it, nothing posts and Anish posts by hand
+        link = instagram.publish_reel(rp["video_url"], rp["caption"], audio_id=str(rp["audio_id"]), require_audio=True)
+    except Exception as e:  # noqa: BLE001
+        gh.create_issue(f"Post by hand: {rp.get('title', 'special post')}",
+                        f"Instagram would not take the post with the chosen song, so nothing was posted.\n\n"
+                        f"Please post the silent copy yourself on Instagram, YouTube and Facebook and add the song "
+                        f"in each app: {rp['video_url']}\n\nCaption:\n\n{rp['caption']}\n\nError: {str(e)[:300]}",
+                        ["needs-you"])
+        raise
     gh.create_issue(f"Posted: {rp.get('title', 'special post')}",
                     f"Live on Instagram: {link}\n\nNow post the silent copy on YouTube and Facebook and add the song in each app.",
                     ["posted"])
