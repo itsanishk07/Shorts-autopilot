@@ -528,3 +528,4 @@ def daily(cfg, state, labels):
     state.setdefault("used_quick", []).append(story["title"])
     log(f"Created quick review issue #{issue['number']}")
     return issue
+# probe 1798093344
