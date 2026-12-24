@@ -148,7 +148,9 @@ def _beats(idea):
 
 def _as_list(ideas):
     if isinstance(ideas, dict):
-        ideas = ideas.get("ideas") or ideas.get("videos") or list(ideas.values())[0]
+        if ideas.get("beats") or ideas.get("title"):   # one script returned on its own
+            return [ideas]
+        ideas = ideas.get("ideas") or ideas.get("videos") or ideas.get("scripts") or list(ideas.values())[0]
     return ideas if isinstance(ideas, list) else []
 
 
