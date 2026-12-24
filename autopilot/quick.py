@@ -549,6 +549,11 @@ def plan_story(cfg, state):
     if last:
         extra += (" The last quick posts were: " + " | ".join(last) + ". Pick a clearly different subject:"
                   " a different planet, moon or kind of object, not the same world again.")
+    tonight = cfg.get("tonight_topics") or {}
+    if tonight.get("quick") and str(tonight.get("utc_date")) == __import__("datetime").datetime.utcnow().strftime("%Y-%m-%d"):
+        extra += (" The channel owner picked tonight's quick post, so EVERY option must be about this: "
+                  + tonight["quick"])
+        log("Tonight's owner quick topic:", tonight["quick"])
     if os.environ.get("QUICK_AVOID"):
         extra += " Do not pick anything about: " + os.environ["QUICK_AVOID"] + "."
     qs = llm.generate(IDEAS_PROMPT.format(name=name, used=used, extra=extra), cfg, role="writer").get("queries", [])[:8]
@@ -561,6 +566,8 @@ def plan_story(cfg, state):
     if not cands:
         raise RuntimeError("NASA search found nothing for the quick post")
     text = "\n".join(f"- id {c['nasa_id']} ({c['date']}) {c['title']}: {c['caption']}" for c in cands[:30])
+    if tonight.get("quick") and tonight["quick"] in extra:
+        text = ("(The owner picked tonight's quick post: " + tonight["quick"] + " Prefer pictures that fit it.)\n" + text)
     res = llm.generate(PICK_PROMPT.format(name=name, used=used, cands=text), cfg, role="writer")
     out = []
     done = set(state.get("used_quick_ids", []))
