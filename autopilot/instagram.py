@@ -92,15 +92,20 @@ def username():
     return _get(user_id(), fields="username").get("username", "")
 
 
-def find_audio(query):
-    """A licensed track from Instagram's music library (Audio API; Facebook-login tokens only)."""
+def find_audio(query, avoid=()):
+    """A licensed track from Instagram's music library (Audio API; Facebook-login tokens only).
+    Picks at random among the top results, skipping ids in `avoid`, so posts don't share a song."""
     if _is_ig_login() or not query:
         return None
     try:
         r = http("GET", f"{base()}/ig_audio", params={"audio_type": "music", "user_id": user_id(),
                                                       "search_query": query, "access_token": _tok()})
         tracks = (r.json().get("audio") or []) if r.status_code == 200 else []
-        return next((t for t in tracks if (t.get("duration_in_ms") or 0) >= 15000), None)
+        avoid = {str(a) for a in avoid}
+        ok = [t for t in tracks if (t.get("duration_in_ms") or 0) >= 15000]
+        fresh = [t for t in ok if str(t.get("audio_id")) not in avoid][:6]
+        import random
+        return random.choice(fresh) if fresh else (ok[0] if ok else None)
     except Exception as e:  # noqa: BLE001
         log("Instagram music search failed:", e)
         return None

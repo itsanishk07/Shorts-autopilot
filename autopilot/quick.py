@@ -3,6 +3,7 @@ zoomed inset, a bold one-sentence headline, and upbeat music. No voice-over. Abo
 import base64
 import json
 import os
+import random
 import re
 import subprocess
 
@@ -87,9 +88,21 @@ def pick_and_locate(story, cfg, cands):
             "r": max(0.03, min(0.3, float(d.get("r", 0.1)))), "rest": [c for j, (c, _) in enumerate(keep) if j != i]}
 
 
-def energetic_track(path, seconds, seed=0, bpm=122):
-    """Original upbeat electronic loop (our own, so no copyright claims): four-on-the-floor kick,
-    off-beat hats, a driving bass line and a bright chord stab."""
+MUSIC_STYLES = ["house", "synthwave", "trap", "cinematic", "breakbeat"]
+
+
+def pick_style(state):
+    """A style different from the last few quick posts, so the music changes every time."""
+    recent = state.get("recent_quick_styles", [])[-3:]
+    fresh = [x for x in MUSIC_STYLES if x not in recent] or MUSIC_STYLES
+    return random.choice(fresh)
+
+
+def energetic_track(path, seconds, seed=0, bpm=None, style="house"):
+    """Original music (our own, so no copyright claims) in one of MUSIC_STYLES."""
+    if style != "house":
+        return _styled_track(path, seconds, seed, style)
+    bpm = bpm or 122
     SR = sound.SR
     rng = np.random.default_rng(seed)
     n = int(SR * (seconds + 0.5))
@@ -163,6 +176,113 @@ def energetic_track(path, seconds, seed=0, bpm=122):
     return path
 
 
+
+def _styled_track(path, seconds, seed, style):
+    """synthwave: 100 BPM gated pads and a 16th arpeggio; trap: 140 BPM half-time with 808 slides
+    and rolling hats; cinematic: 90 BPM toms and big string chords; breakbeat: 170 BPM broken drums
+    and a reese bass."""
+    SR = sound.SR
+    rng = np.random.default_rng(seed)
+    bpm = {"synthwave": 100, "trap": 140, "cinematic": 90, "breakbeat": 170}[style]
+    n = int(SR * (seconds + 0.5))
+    t = np.arange(n) / SR
+    beat = 60 / bpm
+    root = float(rng.choice([55.0, 58.27, 61.74, 65.41]))
+    prog = [[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-2, 2, 5]] if style != "synthwave" else [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]]
+    mix = np.zeros(n)
+
+    def put(sig, at):
+        at = int(at * SR)
+        if 0 <= at < n:
+            e = min(n, at + len(sig)); mix[at:e] += sig[:e - at]
+
+    def env(sec, k):
+        return np.exp(-np.arange(int(SR * sec)) / SR * k)
+
+    def kick(f0=45, sweep=110, sec=0.4):
+        kt = np.arange(int(SR * sec)) / SR
+        return np.sin(2 * np.pi * np.cumsum(f0 + sweep * np.exp(-kt * 35)) / SR) * np.exp(-kt * 8)
+
+    noise = lambda sec: rng.standard_normal(int(SR * sec))
+    hat = np.diff(noise(0.05 + 1 / SR)) * env(0.05, 70) * 0.16
+    snare = (noise(0.22) * 0.5 + np.sin(2 * np.pi * 190 * np.arange(int(SR * 0.22)) / SR)) * env(0.22, 18) * 0.3
+    bars = int(seconds / (beat * 4)) + 2
+    chord_at = lambda b: prog[b % len(prog)]
+    if style == "synthwave":
+        for b in range(bars):
+            for q in range(4):
+                put(kick() * 0.9, (b * 4 + q) * beat)
+                if q in (1, 3): put(snare, (b * 4 + q) * beat)
+                put(hat, (b * 4 + q + 0.5) * beat)
+            ch = chord_at(b)
+            for k16 in range(16):                       # arpeggio
+                f = root * 8 * 2 ** (ch[k16 % 3] / 12) * (2 if k16 % 8 >= 6 else 1)
+                ln = int(SR * beat / 4 * 0.9); tt = np.arange(ln) / SR
+                put((2 * ((f * tt) % 1) - 1) * np.exp(-tt * 9) * 0.07, (b * 4 + k16 / 4) * beat)
+            ln = int(SR * beat * 4); tt = np.arange(ln) / SR   # gated pad
+            gate = (np.sin(2 * np.pi * tt / (beat / 2)) > 0) * 0.6 + 0.4
+            pad = sum(np.sin(2 * np.pi * root * 4 * 2 ** (c / 12) * tt) for c in ch) * gate * 0.05
+            put(pad, b * 4 * beat)
+            put(np.sin(2 * np.pi * root * 2 ** (ch[0] / 12) * tt) * 0.35, b * 4 * beat)
+    elif style == "trap":
+        for b in range(bars):
+            for k in (0, 2.5):
+                put(kick(40, 80, 0.5), (b * 4 + k) * beat)
+            put(snare * 1.2, (b * 4 + 2) * beat)
+            for k8 in range(16):                        # rolling hats with triplet rolls
+                if b % 2 == 1 and k8 in (12, 13, 14, 15):
+                    for r in range(2): put(hat * 0.8, (b * 4 + k8 / 4 + r / 8) * beat)
+                else:
+                    put(hat, (b * 4 + k8 / 4) * beat)
+            ch = chord_at(b)
+            ln = int(SR * beat * 2.5); tt = np.arange(ln) / SR   # 808 with a slide down
+            f = root * 2 ** (ch[0] / 12) * (1 + 0.06 * np.exp(-tt * 6))
+            put(np.tanh(np.sin(2 * np.pi * np.cumsum(f) / SR) * 2.5) * np.exp(-tt * 1.2) * 0.45, b * 4 * beat)
+            ln = int(SR * beat * 4); tt = np.arange(ln) / SR   # dark bell melody
+            for j, c in enumerate([ch[2], ch[1], ch[2], ch[0] + 12]):
+                bt = np.arange(int(SR * beat)) / SR
+                put(np.sin(2 * np.pi * root * 8 * 2 ** (c / 12) * bt) * np.exp(-bt * 5) * 0.08, (b * 4 + j) * beat)
+    elif style == "cinematic":
+        for b in range(bars):
+            for k, g in ((0, 1.0), (1.5, 0.7), (2, 0.9), (3, 0.6), (3.5, 0.8)):   # taiko-style toms
+                tt = np.arange(int(SR * 0.6)) / SR
+                tom = np.sin(2 * np.pi * np.cumsum(70 + 60 * np.exp(-tt * 20)) / SR) * np.exp(-tt * 6)
+                put((tom + noise(0.6) * env(0.6, 30) * 0.2) * 0.6 * g, (b * 4 + k) * beat)
+            ch = chord_at(b)
+            ln = int(SR * beat * 4.2); tt = np.arange(ln) / SR   # string chord (detuned saws)
+            sw = sum((2 * ((root * 2 * 2 ** (c / 12) * d * tt) % 1) - 1) for c in ch for d in (0.997, 1.003))
+            put(sw * np.minimum(1, tt / 0.4) * np.minimum(1, (ln / SR - tt) / 0.3) * 0.035, b * 4 * beat)
+            hb = np.arange(int(SR * beat * 2)) / SR             # brass-like hit on the downbeat
+            put(np.tanh(sum(np.sin(2 * np.pi * root * 2 ** (c / 12) * k * hb) / k for c in ch for k in (1, 2, 3)) * 1.5)
+                * np.exp(-hb * 2.5) * 0.12, b * 4 * beat)
+    else:  # breakbeat
+        pattern = [(0, "k"), (1, "s"), (1.75, "s"), (2.5, "k"), (3, "s")]
+        for b in range(bars):
+            for k, w in pattern:
+                put(kick(50, 120, 0.3) if w == "k" else snare, (b * 4 + k) * beat)
+            for k8 in range(8):
+                put(hat * 0.9, (b * 4 + k8 / 2 + 0.25) * beat)
+            ch = chord_at(b)
+            ln = int(SR * beat * 4); tt = np.arange(ln) / SR    # reese bass (two detuned saws)
+            f = root * 2 ** (ch[0] / 12)
+            rs = (2 * ((f * tt) % 1) - 1) + (2 * ((f * 1.01 * tt) % 1) - 1)
+            put(np.tanh(rs * 1.2) * 0.22, b * 4 * beat)
+            stab = np.arange(int(SR * 0.3)) / SR
+            put(sum(np.sin(2 * np.pi * root * 8 * 2 ** (c / 12) * stab) for c in ch) * np.exp(-stab * 10) * 0.05,
+                (b * 4 + 0.5) * beat)
+    if style in ("trap", "breakbeat"):                    # simple low-pass to tame fizz
+        a = 0.35
+        for i in range(1, n):
+            mix[i] = mix[i - 1] + a * (mix[i] - mix[i - 1])
+    rl = int(SR * beat * 2); rt = np.arange(rl) / SR        # riser for the hook
+    mix[:rl] += rng.standard_normal(rl) * (rt / rt[-1]) ** 2 * 0.05
+    mix = np.tanh(mix * 1.5)
+    mix *= np.minimum(1, (seconds + 0.5 - t) / 0.6).clip(0, 1)
+    mix /= np.max(np.abs(mix)) + 1e-9
+    d = int(SR * 0.008)
+    sound._write(path, np.stack([mix, np.concatenate([np.zeros(d), mix[:-d]])], axis=1) * 0.8)
+    return path
+
 def _wrap(draw, text, font, width):
     lines, cur = [], ""
     for w in text.split():
@@ -203,7 +323,7 @@ def _pop(t, start, dur=0.28):
     return 0.6 + 0.4 * x + 0.15 * np.sin(np.pi * x)
 
 
-def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0):
+def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0, style="house"):
     src = Image.open(img_path).convert("RGB")
     sw, sh = src.size
     fx, fy = focus["x"] * sw, focus["y"] * sh
@@ -245,7 +365,7 @@ def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0):
     base_np = np.asarray(base)
     frames = int(seconds * FPS)
     audio = os.path.join(workdir, "quick-music.wav")
-    energetic_track(audio, seconds, seed=seed)
+    energetic_track(audio, seconds, seed=seed, style=style)
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
            "-r", str(FPS), "-i", "-", "-i", audio, "-c:v", "libx264", "-preset", "medium", "-crf", "19",
            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out_path]
@@ -300,7 +420,7 @@ def _nasa_asset(nasa_id):
     return [{"url": pick, "thumb": thumb, "credit": "NASA", "kind": "image", "id": f"nasa-{nasa_id}", "title": nasa_id}] if pick else []
 
 
-def make(story, cfg, workdir, out_path, seed=0):
+def make(story, cfg, workdir, out_path, seed=0, style="house"):
     cands = _nasa_asset(story["nasa_id"]) if story.get("nasa_id") else []
     if not story.get("nasa_id"):   # hand-written samples may give only a search query
         cands += [c for c in footage.nasa(story["query"], per_page=8) if c.get("kind") == "image"]
@@ -324,7 +444,7 @@ def make(story, cfg, workdir, out_path, seed=0):
         raise RuntimeError("download failed")
     pick["cand"] = got
     log(f"Quick post: {pick['cand'].get('title')} focus=({pick['x']:.2f},{pick['y']:.2f}) r={pick['r']:.2f}")
-    render(img, pick, story["headline"], out_path, workdir, seed=seed)
+    render(img, pick, story["headline"], out_path, workdir, seed=seed, style=style)
     return pick["cand"]
 
 
@@ -425,6 +545,12 @@ def plan_story(cfg, state):
     used = ", ".join(state.get("used_quick", [])[-40:]) or "(none)"
     bank = cfg.get("owner_ideas") or []
     extra = ("The owner also likes these themes: " + " | ".join(bank[:8])) if bank else ""
+    last = state.get("used_quick", [])[-2:]
+    if last:
+        extra += (" The last quick posts were: " + " | ".join(last) + ". Pick a clearly different subject:"
+                  " a different planet, moon or kind of object, not the same world again.")
+    if os.environ.get("QUICK_AVOID"):
+        extra += " Do not pick anything about: " + os.environ["QUICK_AVOID"] + "."
     qs = llm.generate(IDEAS_PROMPT.format(name=name, used=used, extra=extra), cfg, role="writer").get("queries", [])[:8]
     seen, cands = set(), []
     for q in qs:
@@ -462,8 +588,8 @@ def issue_body(meta):
 NASA's caption (check the headline against it):
 > {meta.get('caption_src', '')[:600]}
 
-**Music:** our own upbeat track on YouTube and Facebook. Instagram gets a licensed track from its
-own library, searched with "{meta.get('ig_audio_query', '')}".
+**Music:** YouTube and Facebook get our own {meta.get('music_style', 'upbeat')} track.
+Instagram gets {('"' + meta['ig_audio_name'] + '" from its licensed library') if meta.get('ig_audio_name') else 'a licensed track from its library, searched with "' + meta.get('ig_audio_query', '') + '"'}.
 
 **Caption**
 ```
@@ -480,10 +606,12 @@ def daily(cfg, state, labels):
     os.makedirs(work, exist_ok=True)
     out = os.path.join(work, "quick.mp4")
     story = None
+    style = pick_style(state)
+    log(f"Our own music style: {style}")
     for opt in plan_story(cfg, state):
         log(f"Quick post option: {opt.get('nasa_id')} | {opt.get('headline')}")
         try:
-            make(opt, cfg, work, out, seed=len(state.get("used_quick", [])))
+            make(opt, cfg, work, out, seed=len(state.get("used_quick", [])) + random.randrange(1000), style=style)
             story = opt
             break
         except Exception as e:  # noqa: BLE001
@@ -496,13 +624,24 @@ def daily(cfg, state, labels):
     tags = [h.lstrip("#") for h in story.get("hashtags", [])][:8]
     caption = "\n\n".join(p for p in [story["headline"], story.get("description", ""),
                                        "Image: NASA", " ".join(f"#{h}" for h in tags)] if p)
+    from . import instagram
+    track = instagram.find_audio(story.get("music_query", "upbeat cinematic"),
+                                 avoid=state.get("used_audio_ids", [])[-30:]) or {}
+    if track.get("audio_id"):
+        log(f"Instagram track: {track.get('title')} by {track.get('display_artist')}")
     meta = {"title": story["title"], "script": story["headline"], "description": story.get("description", "") + "\n\nImage: NASA",
             "hashtags": tags, "caption": caption, "video_url": url, "tag": tag, "seconds": 9.0, "quick": True,
             "nasa_id": story["nasa_id"], "caption_src": story.get("caption_src", ""),
             "ig_audio_query": story.get("music_query", "upbeat cinematic"),
+            "ig_audio_id": str(track.get("audio_id") or ""),
+            "ig_audio_name": " by ".join(x for x in (track.get("title"), track.get("display_artist")) if x),
+            "music_style": style,
             "review": {"overall": story.get("score"), "verdict": "quick post", "note": story.get("why", "")}}
     issue = gh.create_issue(f"Review (quick): {story['title']}", gh.write_meta(issue_body(meta), meta), labels + ["quick"])
     state.setdefault("used_quick", []).append(story["title"])
     state.setdefault("used_quick_ids", []).append(story["nasa_id"])
+    state.setdefault("recent_quick_styles", []).append(style)
+    if track.get("audio_id"):
+        state.setdefault("used_audio_ids", []).append(str(track["audio_id"]))
     log(f"Created quick review issue #{issue['number']}")
     return issue

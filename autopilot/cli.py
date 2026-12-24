@@ -271,6 +271,25 @@ def cmd_score():
             f.write("## Critic scores for your ideas\n\n" + table + "\n")
 
 
+def vary_music(style, state):
+    """Keep each narrated video's score different from the last two: another mood, tempo and feel."""
+    import random
+    from . import sound
+    m = dict(style or {})
+    recent = state.get("recent_moods", [])[-2:]
+    if not m.get("mood") or m["mood"] in recent:
+        m["mood"] = random.choice([x for x in sound.MOODS if x not in recent] or list(sound.MOODS))
+    last = state.get("recent_music", [{}])[-1] if state.get("recent_music") else {}
+    if last and bool(last.get("pulse")) == bool(m.get("pulse")):
+        m["pulse"] = not m.get("pulse")
+    if last and abs(float(last.get("bpm") or 80) - float(m.get("bpm") or 80)) < 12:
+        m["bpm"] = random.choice([62, 72, 92, 110, 124])
+    state.setdefault("recent_moods", []).append(m["mood"])
+    state["recent_music"] = (state.get("recent_music", []) + [{"pulse": bool(m.get("pulse")), "bpm": m.get("bpm")}])[-5:]
+    log(f"Score: {m.get('mood')} mood, {m.get('bpm')} BPM, pulse={bool(m.get('pulse'))}")
+    return m
+
+
 def cmd_generate():
     cfg, state = load_config(), load_state()
     gh.ensure_labels()
@@ -290,6 +309,7 @@ def cmd_generate():
         try:
             work = OUT / f"{day}-{k}"
             work.mkdir(parents=True, exist_ok=True)
+            idea["music"] = vary_music(idea.get("music"), state)
             out_file, secs, clips = make_video(idea, cfg, work, f"{day}-{k}")
             tag = f"v-{day}-{k}-{dt.datetime.now().strftime('%H%M%S')}"
             meta = {**idea, "tag": tag, "seconds": round(secs, 1),
@@ -370,7 +390,8 @@ def post_issue(issue, cfg):
         try:
             from . import instagram
             meta["ig_url"] = instagram.publish_reel(meta["video_url"], meta["caption"],
-                                                    audio_query=meta.get("ig_audio_query")) or "posted"
+                                                    audio_query=meta.get("ig_audio_query"),
+                                                    audio_id=meta.get("ig_audio_id") or None) or "posted"
             done.append(f"Instagram: {meta['ig_url']}")
         except Exception as e:  # noqa: BLE001
             errors.append(f"Instagram: {e}")
