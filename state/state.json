@@ -19,10 +19,18 @@
   "used_quick": [
     "Two tiny holes on Mars: Curiosity's 20th and 21st",
     "Curiosity's selfie with two tiny drill holes",
-    "First color photo taken in flight on Mars"
+    "First color photo taken in flight on Mars",
+    "Earth is the tiny dot beside Saturn's rings"
   ],
   "used_quick_ids": [
     "PIA23240",
-    "PIA24593"
+    "PIA24593",
+    "GSFC_20171208_Archive_e000381"
+  ],
+  "recent_quick_styles": [
+    "breakbeat"
+  ],
+  "used_audio_ids": [
+    "373762533071591"
   ]
 }
