@@ -357,17 +357,21 @@ def preview(cfg):
         uid = instagram.user_id()
         ms = instagram._try(f"{uid}/media", fields="id,media_type,media_product_type,permalink", limit=5)
         log("IG media:", json.dumps(ms)[:600])
-        for m in (ms.get("data") or [])[:2]:
-            for met in ("views", "plays", "ig_reels_aggregated_all_plays_count", "reach"):
-                r = http("GET", f"{instagram.base()}/{m['id']}/insights", params={"metric": met, "access_token": instagram._tok()})
-                log(f"IG insights {m['id']} {met}: {r.status_code} {r.text[:300]}")
+        for m in (ms.get("data") or [])[:6]:
+            r = http("GET", f"{instagram.base()}/{m['id']}", params={"fields": "comments_count,like_count", "access_token": instagram._tok()})
+            log(f"IG counts {m['id']}: {r.status_code} {r.text[:200]}")
+            r = http("GET", f"{instagram.base()}/{m['id']}/comments", params={"fields": "id,text,username", "access_token": instagram._tok()})
+            log(f"IG comments {m['id']}: {r.status_code} {r.text[:300]}")
         try:
             from . import facebook
             tok = facebook.page_token()
             v = http("GET", f"{facebook.GRAPH}/{facebook.page_id()}/video_reels", params={"fields": "id", "limit": 3, "access_token": tok}).json()
             log("FB reels:", json.dumps(v)[:300])
+            for x in (v.get("data") or [])[:5]:
+                r = http("GET", f"{facebook.GRAPH}/{x['id']}/comments", params={"access_token": tok})
+                log(f"FB comments {x['id']}: {r.status_code} {r.text[:300]}")
             for x in (v.get("data") or [])[:1]:
-                for met in ("blue_reels_play_count", "fb_reels_total_plays", "post_impressions_unique"):
+                for met in ():
                     r = http("GET", f"{facebook.GRAPH}/{x['id']}/video_insights", params={"metric": met, "access_token": tok})
                     log(f"FB insights {met}: {r.status_code} {r.text[:300]}")
         except Exception as e:
