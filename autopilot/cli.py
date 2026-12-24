@@ -117,6 +117,10 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
         brief = {"summary": "", "opportunities": []}
     k = max(n, int(cfg.get("team", {}).get("ideas_to_write", n + 1)))
     ideas = writer.pick_and_write(cfg, items, used, topic=topic, n=k, brief=brief, guidance=guidance)
+    owner_n = 1 if topic else (len(tonight["topics"]) if (str(tonight.get("utc_date")) == today()
+                                                           and tonight.get("topics")) else 0)
+    for i, idea in enumerate(ideas):
+        idea["owner_pick"] = i < owner_n   # the writer is told to write the owner's topics first, in order
     try:
         music = agents.music_scout(cfg, items, [i["title"] for i in ideas])
     except Exception as e:  # noqa: BLE001
@@ -158,6 +162,13 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
         idea["music"] = agents.music_for(music, idea["title"])
         idea["ig_sound"] = music.get("instagram_sound_tip") or ""
         final.append(idea)
+    # the owner's own topics are always made, whatever the critic scored them
+    for idea, rev in [d for d in dropped if d[0].get("owner_pick")]:
+        rev["note"] = (rev.get("note") or "") + " (your topic, so it is made whatever the score)"
+        idea["review"], idea["music"] = rev, agents.music_for(music, idea["title"])
+        idea["ig_sound"] = music.get("instagram_sound_tip") or ""
+        final.append(idea)
+        dropped.remove((idea, rev))
     floor = float(cfg.get("team", {}).get("critic_floor", 7.0))
     if len(final) < n:
         # not enough passed: promote the best near-misses rather than make nothing today
@@ -178,7 +189,7 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
         idea["ig_sound"] = music.get("instagram_sound_tip") or ""
         final.append(idea)
         dropped.remove((idea, rev))
-    final.sort(key=lambda i: -float((i.get("review") or {}).get("overall") or 0))
+    final.sort(key=lambda i: (not i.get("owner_pick"), -float((i.get("review") or {}).get("overall") or 0)))
     plan = {"items": items, "brief": brief, "music": music, "picked": final[:n], "dropped": dropped, "guidance": guidance,
             "issue": issue}
     log(f"Team: {len(ideas)} written, {len(final)} passed the critic, producing {len(final[:n])}")
