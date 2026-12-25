@@ -155,13 +155,13 @@ tonight_topics:
       hook_style: Movie tie-in
       trend_reason: 'Avengers: Doomsday, Marvel''s multiverse film, opened Dec 18, 2026 and passed $1 billion worldwide in six days (Variety).'
       beats:
-      - text: 'Avengers: Doomsday is a billion-dollar bet on one idea: other universes exist, and they can collide.'
+      - text: 'Avengers: Doomsday is a billion-dollar bet on Marvel''s multiverse, where universes collide.'
         kicker: 'AVENGERS: DOOMSDAY'
         real: false
         visual: ''
         backup: galaxies
         image_prompt: a dark cinema screen splitting into dozens of glowing mirrored universes, audience silhouettes in the foreground, cinematic, no logos, no text
-      - text: Marvel calls those collisions incursions. Real physics has two multiverse theories. Here's how each stacks up.
+      - text: Marvel calls those collisions incursions. Physics has two real multiverse theories.
         kicker: MARVEL VS PHYSICS
         real: false
         visual: ''
@@ -203,19 +203,19 @@ tonight_topics:
         visual: ''
         backup: galaxies
         image_prompt: two giant translucent bubble universes colliding in space, a bright ring of light where their walls meet, cinematic, no text
-      - text: A hit would leave a bruise in the oldest light. Scientists looked. Nothing yet.
+      - text: A hit would bruise the oldest light. Scientists looked. Nothing yet.
         kicker: COSMIC BRUISES
         real: true
         visual: Planck cosmic microwave background
         backup: cosmic microwave background
         image_prompt: an oval all-sky map of the cosmic microwave background in mottled blue and orange
-      - text: 'So Doomsday gets one thing right: universes might collide. Just don''t wait for a portal.'
+      - text: 'So Doomsday''s multiverse gets one thing right: universes might collide. Just no portals.'
         kicker: DOOMSDAY VS REALITY
         real: false
         visual: ''
         backup: Earth
         image_prompt: planet Earth reflected again and again in an endless row of mirrors stretching into space, a faint crack of light across them, cinematic, no text
-      description: 'Avengers: Doomsday is built on colliding universes (Marvel''s incursions). Real physics has two multiverse ideas: Hugh Everett''s many worlds (1957), whose branches never interact, and bubble universes from eternal inflation, which could in principle collide and leave marks in the cosmic microwave background. Searches of Planck and WMAP data have found none so far. Spoiler-free.'
+      description: 'Marvel''s multiverse, the setting of Avengers: Doomsday, has universes colliding (incursions). Real physics has two multiverse ideas: Hugh Everett''s many worlds (1957), whose branches never interact, and bubble universes from eternal inflation, which could in principle collide and leave marks in the cosmic microwave background. Searches of Planck and WMAP data have found none so far. Spoiler-free.'
       hashtags:
       - avengersdoomsday
       - multiverse
