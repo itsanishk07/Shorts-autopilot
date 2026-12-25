@@ -141,10 +141,13 @@ recap_post:
   fallback_url: "https://github.com/itsanishk07/Shorts-autopilot/releases/download/recap-51262614137/recap-2026.mp4"
   caption: "2026 in space 🚀 Artemis II flew humans farther than ever, two eclipses, DART's asteroid push, Roman's first look, Voyager one light-day out. What a year. Which moment was your favourite? 👇\n\n#space #2026recap #yearinreview #artemis #nasa #astronomy #eclipse #voyager"
 tonight_topics:
-  utc_date: "2026-12-25"
+  # made in a separate run started just after 00:00 UTC on Dec 26 (4:00 AM Dubai), when the free AI-picture
+  # allowance resets; the 1 AM Dubai nightly run on Dec 25 UTC leaves them alone.
+  utc_date: "2026-12-26"
   topics:
+    - "Avengers: Doomsday is the multiverse movie everyone is watching. Could parallel universes actually exist? Real physics: Everett's many-worlds and eternal-inflation bubble universes"
     - "Could a tractor beam really work? From the Enterprise towing ships to the Death Star pulling in the Millennium Falcon, versus real acoustic and optical tractor beams in labs"
-  notes: "Carried over from Dec 24: the nightly run skipped it, and the free AI-picture allowance was used up when it was retried. The owner's idea came from a viewer comment (Star Trek and Star Wars). Use no film clips, logos, posters or ship designs copied from the films: science pictures and AI stills only."
+  notes: "Topic 1 remakes the owner's rejected multiverse video ('not catchy'). Open with a catchy sci-fi movie hook in the first line: Avengers: Doomsday (in cinemas since Dec 18, 2026, Marvel's multiverse film; over $1 billion worldwide in six days, per Variety) plus a quick nod to other multiverse films (Everything Everywhere All at Once, Spider-Verse). Keep Doomsday references light and spoiler-free: name the film and its multiverse premise only, no plot, characters' fates or twists. Then explain many-worlds (Hugh Everett, 1957), decoherence, and eternal inflation's bubble universes (Guth, Linde, Vilenkin); say clearly none is proven. Visuals must look like a multiverse: Hubble and Webb deep fields, cosmic-microwave-background maps, and AI stills of branching or mirrored universes, soap-bubble universes and split timelines; no film clips, logos, posters, costumes or characters. Use a different music mood from the first version (more tense and cinematic). Hashtags: avengersdoomsday, multiverse, marvel, physics, shorts. Topic 2 was carried over from Dec 24 (a viewer's comment idea): no film clips, logos, posters or ship designs copied from the films, science pictures and AI stills only."
 owner_ideas:
   - "Musk's plan for a Moon city vs what the Moon allows (date every Musk claim)"
   - "Virgin Galactic's space plane and its feathering tail"

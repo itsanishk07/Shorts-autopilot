@@ -335,7 +335,9 @@ def cmd_generate():
             made += 1
         except Exception as e:  # noqa: BLE001  keep going with the other ideas
             log(f"Idea {k} failed: {e}")
-    if int(cfg["content"].get("quick_posts_per_day", 0) or 0) > 0 and not os.environ.get("GENERATE_TOPIC"):
+    # a manual run with a topic or a count is an extra batch: the nightly run already made the quick post
+    if (int(cfg["content"].get("quick_posts_per_day", 0) or 0) > 0 and not os.environ.get("GENERATE_TOPIC")
+            and not os.environ.get("GENERATE_COUNT")):
         try:
             from . import quick
             quick.daily(cfg, state, labels)
