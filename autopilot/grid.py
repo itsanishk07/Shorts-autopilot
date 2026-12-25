@@ -1,8 +1,9 @@
 """Grid quick post: a 3x3 board of real NASA/ESA pictures, each labelled, popping in one by one.
-First use: the owner's "types of galaxies" post (Dec 25, 2026). No voice, about 12 seconds."""
+First use: the owner's "types of galaxies" post (Dec 25, 2026). No voice, about 13 seconds."""
 import datetime as dt
 import os
 import random
+import re
 import subprocess
 
 import numpy as np
@@ -26,21 +27,22 @@ GALAXIES = [
      ["NGC 5866", "lenticular", "Spindle"], ["dwarf"]),
     ("Irregular", ["NGC 1427A irregular galaxy", "irregular galaxy Hubble", "irregular galaxy", "NGC 4449"],
      ["NGC 1427A", "irregular", "NGC 4449"], []),
-    ("Polar ring", ["polar ring galaxy Hubble", "ring galaxy Hubble", "polar ring"],
-     ["polar ring"], ["Saturn", "Uranus", "Neptune", "nebula", "rings and arcs"]),
-    ("Merging", ["Antennae Galaxies Hubble", "Arp 273", "interacting galaxies Hubble", "merging galaxies Hubble"],
-     ["Antennae", "Arp 273", "interacting", "merging", "merger", "colliding"], []),
-    ("Starburst", ["Hubble M82", "Messier 82 starburst galaxy Hubble", "M82 Cigar Galaxy", "starburst galaxy Hubble", "starburst galaxy"],
-     ["M82", "Messier 82", "Cigar", "starburst"], []),
     ("Dwarf", ["NGC 4214 dwarf galaxy Hubble", "dwarf galaxy Hubble", "dwarf galaxy", "NGC 5474"],
      ["NGC 4214", "dwarf", "NGC 5474"], ["spheroidal", "illustration"]),
+    ("Starburst", ["Hubble M82", "Messier 82 starburst galaxy Hubble", "M82 Cigar Galaxy", "starburst galaxy Hubble", "starburst galaxy"],
+     ["M82", "Messier 82", "Cigar", "starburst"], []),
+    ("Merging", ["Antennae Galaxies Hubble", "Arp 273", "interacting galaxies Hubble", "merging galaxies Hubble"],
+     ["Antennae", "Arp 273", "interacting", "merging", "merger", "colliding"], []),
+    ("Polar ring", ["polar ring galaxy Hubble", "ring galaxy Hubble", "polar ring"],
+     ["polar ring"], ["Saturn", "Uranus", "Neptune", "nebula", "rings and arcs"]),
 ]
 # visible-light photos only: no X-ray, ultraviolet or infrared overlays, no multi-panel figures
 BAN_ALL = ["spitzer", "wide-field infrared", "infrared survey", "x-ray", "chandra", "nustar", "ultraviolet", "galex", "pulse", "panel", "montage", "collage"]
 # how far to zoom into each picture's centre (small galaxies in wide fields)
 ZOOM = {"Lenticular": 2.2, "Irregular": 1.7, "Elliptical": 1.3, "Dwarf": 1.3}
-TITLE = "9 kinds of galaxy"
-SUB = "All real telescope photos"
+TITLE = "We live in one of these"
+SUB = "9 kinds of galaxy, real Hubble images"
+HOME = "Barred spiral"   # the Milky Way's type: the payoff circle lands here
 
 
 def fetch(workdir):
@@ -81,6 +83,11 @@ def fetch(workdir):
     return tiles
 
 
+def _name(t):
+    m = re.search(r"\b(NGC \d+[A-Z]?|IC \d+|Arp \d+|M ?\d{1,3}|Messier \d{1,3}|Antennae)\b", t["title"] + " " + t["caption"])
+    return m.group(1).replace("Messier ", "M").replace("M ", "M") if m else ""
+
+
 def _credit(tiles):
     text = " ".join((t["title"] + " " + t["caption"]).lower() for t in tiles)
     return "NASA, ESA, Hubble" + (" & Webb" if ("webb" in text or "jwst" in text) else "")
@@ -105,15 +112,15 @@ def _square(path, size, zoom=1.0):
     return im.resize((size, size), Image.LANCZOS)
 
 
-def render(tiles, out_path, workdir, seconds=12.0, seed=0, style="lofi"):
-    tile, gap, label_h = 318, 24, 70
+def render(tiles, out_path, workdir, seconds=13.0, seed=0, style="lofi"):
+    tile, gap, label_h = 318, 22, 86
     gx = (W - 3 * tile - 2 * gap) // 2
-    gy = 470
+    gy = 450
     bg = np.zeros((H, W, 3), np.uint8)
     bg[:] = (8, 10, 18)
     base = Image.fromarray(bg).convert("RGBA")
     d = ImageDraw.Draw(base)
-    f1, f2, f3 = quick._font(104), quick._font(50), quick._font(40)
+    f1, f2, f3 = quick._font(88), quick._font(50), quick._font(40)
     tw = d.textlength(TITLE, font=f1)
     d.text(((W - tw) / 2, 230), TITLE, font=f1, fill=(255, 255, 255, 255))
     sw = d.textlength(SUB, font=f2)
@@ -126,11 +133,15 @@ def render(tiles, out_path, workdir, seconds=12.0, seed=0, style="lofi"):
         lab = Image.new("RGBA", (tile, label_h), (0, 0, 0, 0))
         ld = ImageDraw.Draw(lab)
         lw = ld.textlength(tl["label"], font=f3)
-        ld.text(((tile - lw) / 2, 12), tl["label"], font=f3, fill=(255, 255, 255, 255))
+        ld.text(((tile - lw) / 2, 8), tl["label"], font=f3, fill=(255, 255, 255, 255))
+        nm = _name(tl)
+        if nm:
+            f4 = quick._font(28)
+            ld.text(((tile - ld.textlength(nm, font=f4)) / 2, 54), nm, font=f4, fill=(160, 165, 185, 255))
         cells.append((x, y, im, lab))
     foot = "Images: " + _credit(tiles)
     fw = d.textlength(foot, font=quick._font(34))
-    d.text(((W - fw) / 2, H - 170), foot, font=quick._font(34), fill=(170, 170, 185, 255))
+    d.text(((W - fw) / 2, H - 140), foot, font=quick._font(34), fill=(170, 170, 185, 255))
     audio = os.path.join(workdir, "grid-music.wav")
     quick.energetic_track(audio, seconds, seed=seed, style=style)
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
@@ -138,6 +149,22 @@ def render(tiles, out_path, workdir, seconds=12.0, seed=0, style="lofi"):
            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out_path]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     start, step = 0.6, 0.75
+    t_pay = start + 9 * step + 1.4            # all tiles in, a beat to look, then the payoff
+    home = next((i for i, tl in enumerate(tiles) if tl["label"] == HOME), None)
+    pay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    if home is not None:
+        pd = ImageDraw.Draw(pay)
+        hx, hy = cells[home][0], cells[home][1]
+        for i, (x, y, _, _) in enumerate(cells):
+            if i != home:
+                pd.rectangle((x, y, x + tile, y + tile + label_h), fill=(4, 5, 10, 170))
+        pd.rounded_rectangle((hx - 12, hy - 12, hx + tile + 12, hy + tile + label_h + 4), 22,
+                             outline=quick.YELLOW + (255,), width=8)
+        pd.rectangle((0, 180, W, 440), fill=(8, 10, 18, 255))      # the payoff replaces the title
+        for txt, fy, fs, col in (("You are here", 205, 104, (255, 255, 255, 255)),
+                                 ("The Milky Way is a barred spiral", 340, 50, quick.YELLOW + (255,))):
+            f5 = quick._font(fs)
+            pd.text(((W - pd.textlength(txt, font=f5)) / 2, fy), txt, font=f5, fill=col)
     for k in range(int(seconds * FPS)):
         t = k / FPS
         frame = base.copy()
@@ -151,6 +178,9 @@ def render(tiles, out_path, workdir, seconds=12.0, seed=0, style="lofi"):
             else:
                 frame.alpha_composite(im, (x, y))
                 frame.alpha_composite(lab, (x, y + tile))
+        if home is not None and t >= t_pay:
+            fa = min(1.0, (t - t_pay) / 0.35)
+            frame.alpha_composite(pay if fa >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), pay, fa))
         p.stdin.write(np.asarray(frame.convert("RGB")).tobytes())
     p.stdin.close()
     if p.wait() != 0:
@@ -180,14 +210,14 @@ def make_post(cfg, state, labels):
                                             os.path.join(work, "grid-final.jpg"))
     names = [t["label"].lower() for t in tiles]
     rows = [", ".join(names[i:i + 3]) for i in (0, 3, 6)]
-    headline = f"9 kinds of galaxy, all real telescope photos: {', '.join(names[:-1])} and {names[-1]}."
-    desc = (f"Galaxies come in many shapes. Top row: {rows[0]}. Middle: {rows[1]}. Bottom: {rows[2]}. "
-            "Which one is your favourite?")
+    headline = "We live in one of these. The Milky Way is a barred spiral."
+    desc = (f"9 kinds of galaxy, all real Hubble images. Top row: {rows[0]}. Middle: {rows[1]}. Bottom: {rows[2]}. "
+            "Which one would you want to live in?")
     credit = _credit(tiles)
     tags = ["space", "galaxy", "galaxies", "hubble"] + (["jwst"] if "Webb" in credit else []) + ["astronomy", "nasa", "universe"]
     caption = "\n\n".join([headline, desc, "Images: " + credit.replace(" & ", " and "), " ".join(f"#{h}" for h in tags)])
-    meta = {"title": "9 Kinds of Galaxy, All Real Photos", "script": headline, "description": desc + "\n\nImages: NASA, ESA",
-            "hashtags": tags, "caption": caption, "video_url": url, "tag": tag, "seconds": 12.0, "quick": True,
+    meta = {"title": "We Live in One of These: 9 Kinds of Galaxy", "script": headline, "description": desc + "\n\nImages: NASA, ESA",
+            "hashtags": tags, "caption": caption, "video_url": url, "tag": tag, "seconds": 13.0, "quick": True,
             "nasa_id": ",".join(t["nasa_id"] for t in tiles), "music_style": style, "ig_audio_query": genre,
             "ig_audio_id": str(track.get("audio_id") or ""),
             "ig_audio_name": " by ".join(x for x in (track.get("title"), track.get("display_artist")) if x),
@@ -210,7 +240,7 @@ def make_post(cfg, state, labels):
     music_ig = f'"{meta["ig_audio_name"]}" ({genre})' if meta["ig_audio_name"] else f'a {genre} track from its library'
     body = f"""### {meta['title']}
 
-**Grid quick post** (9 real pictures, labelled, no voice, about 12 seconds). Goes out at the 9:30 PM Dubai slot.
+**Grid quick post** (9 real pictures, labelled, no voice, about 13 seconds). Goes out at the 9:30 PM Dubai slot.
 
 **Watch it:** {url}
 **Last frame:** {still}
