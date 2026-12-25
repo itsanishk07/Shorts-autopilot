@@ -32,13 +32,15 @@
     "9 Kinds of Galaxy, All Real Photos",
     "9 Kinds of Galaxy, All Real Photos",
     "We Live in One of These: 9 Kinds of Galaxy",
-    "We Live in One of These: 9 Kinds of Galaxy"
+    "We Live in One of These: 9 Kinds of Galaxy",
+    "A moon lit only by Pluto's glow"
   ],
   "used_quick_ids": [
     "PIA23240",
     "PIA24593",
     "GSFC_20171208_Archive_e000381",
-    "webb_first_deep_field"
+    "webb_first_deep_field",
+    "PIA11708"
   ],
   "recent_quick_styles": [
     "breakbeat",
@@ -48,7 +50,8 @@
     "lofi",
     "lofi",
     "piano",
-    "lofi"
+    "lofi",
+    "trap"
   ],
   "used_audio_ids": [
     "373762533071591",
@@ -58,7 +61,8 @@
     "1866485437031985",
     "1476489453601752",
     "1648815539871528",
-    "5513486825393122"
+    "5513486825393122",
+    "377300859387530"
   ],
   "recent_ig_genres": [
     "piano",
@@ -66,6 +70,26 @@
     "ambient",
     "latin",
     "hip hop beat",
-    "lofi chill"
+    "lofi chill",
+    "piano"
+  ],
+  "recent_moods": [
+    "dark",
+    "tense",
+    "wonder"
+  ],
+  "recent_music": [
+    {
+      "pulse": true,
+      "bpm": 84
+    },
+    {
+      "pulse": false,
+      "bpm": 108
+    },
+    {
+      "pulse": true,
+      "bpm": 96
+    }
   ]
 }
