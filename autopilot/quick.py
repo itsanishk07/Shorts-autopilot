@@ -631,9 +631,13 @@ def daily(cfg, state, labels):
     tags = [h.lstrip("#") for h in story.get("hashtags", [])][:8]
     caption = "\n\n".join(p for p in [story["headline"], story.get("description", ""),
                                        "Image: NASA", " ".join(f"#{h}" for h in tags)] if p)
-    from . import instagram
-    track = instagram.find_audio(story.get("music_query", "upbeat cinematic"),
-                                 avoid=state.get("used_audio_ids", [])[-30:]) or {}
+    track = {}
+    try:
+        from . import instagram
+        track = instagram.find_audio(story.get("music_query", "upbeat cinematic"),
+                                     avoid=state.get("used_audio_ids", [])[-30:]) or {}
+    except BaseException as e:  # noqa: BLE001  a missing token exits; the post can still pick music when it goes out
+        log("Could not pick the Instagram track now:", e)
     if track.get("audio_id"):
         log(f"Instagram track: {track.get('title')} by {track.get('display_artist')}")
     meta = {"title": story["title"], "script": story["headline"], "description": story.get("description", "") + "\n\nImage: NASA",
