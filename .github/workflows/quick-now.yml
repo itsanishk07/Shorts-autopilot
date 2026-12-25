@@ -1,6 +1,6 @@
 name: Make the galaxy grid quick post
 # One-off: makes a quick post review issue with this branch's code and main's state (for an empty 9:30 PM slot).
-# Nothing is posted until the owner approves the issue. (run 5)
+# Nothing is posted until the owner approves the issue. (run 6: caption, credits, critic)
 on:
   push:
     branches: ["claude/quick-now-*"]
