@@ -8,7 +8,10 @@
     "Hubble Is Falling and Nobody Can Push It Back",
     "Teleportation Is Real, and It Destroys the Original",
     "Flight Sims Lie: Spaceships Don't Bank",
-    "Could a Desert Planet Really Have Breathable Air?"
+    "Could a Desert Planet Really Have Breathable Air?",
+    "What Real Physics Says About the Multiverse",
+    "Would a Dune Stillsuit Really Keep You Alive?",
+    "The Moon Dust That Wore Through Apollo Suits"
   ],
   "seen_comments": [
     "yt:UgyDI1naxdYYc1avoVp4AaABAg",
@@ -20,26 +23,21 @@
     "Two tiny holes on Mars: Curiosity's 20th and 21st",
     "Curiosity's selfie with two tiny drill holes",
     "First color photo taken in flight on Mars",
-    "Earth is the tiny dot beside Saturn's rings"
+    "Earth is the tiny dot beside Saturn's rings",
+    "Webb's First Deep Field: Many Kinds of Galaxies"
   ],
   "used_quick_ids": [
     "PIA23240",
     "PIA24593",
-    "GSFC_20171208_Archive_e000381"
+    "GSFC_20171208_Archive_e000381",
+    "webb_first_deep_field"
   ],
   "recent_quick_styles": [
-    "breakbeat"
+    "breakbeat",
+    "cinematic"
   ],
   "used_audio_ids": [
-    "373762533071591"
-  ],
-  "recent_moods": [
-    "wonder"
-  ],
-  "recent_music": [
-    {
-      "pulse": true,
-      "bpm": 92
-    }
+    "373762533071591",
+    "1541733400605347"
   ]
 }
