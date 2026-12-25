@@ -27,14 +27,18 @@ GALAXIES = [
     ("Irregular", ["NGC 1427A irregular galaxy", "irregular galaxy Hubble", "irregular galaxy", "NGC 4449"],
      ["NGC 1427A", "irregular", "NGC 4449"], []),
     ("Ring", ["Hoag's Object", "Cartwheel galaxy Webb", "ring galaxy Hubble", "ring galaxy"],
-     ["Hoag", "Cartwheel", "ring galaxy", "ring"], ["Saturn", "Uranus", "Neptune", "nebula"]),
+     ["Hoag", "Cartwheel", "ring galaxy"], ["Saturn", "Uranus", "Neptune", "nebula", "rings and arcs"]),
     ("Merging", ["Antennae Galaxies Hubble", "Arp 273", "interacting galaxies Hubble", "merging galaxies Hubble"],
      ["Antennae", "Arp 273", "interacting", "merging", "merger", "colliding"], []),
-    ("Starburst", ["Messier 82 starburst galaxy Hubble", "M82 Cigar Galaxy", "starburst galaxy Hubble", "starburst galaxy"],
+    ("Starburst", ["Hubble M82", "Messier 82 starburst galaxy Hubble", "M82 Cigar Galaxy", "starburst galaxy Hubble", "starburst galaxy"],
      ["M82", "Messier 82", "Cigar", "starburst"], []),
     ("Dwarf", ["NGC 4214 dwarf galaxy Hubble", "dwarf galaxy Hubble", "dwarf galaxy", "NGC 5474"],
      ["NGC 4214", "dwarf", "NGC 5474"], ["spheroidal", "illustration"]),
 ]
+# visible-light photos only: no X-ray, ultraviolet or infrared overlays, no multi-panel figures
+BAN_ALL = ["spitzer", "x-ray", "chandra", "nustar", "ultraviolet", "galex", "pulse", "panel", "montage", "collage"]
+# how far to zoom into each picture's centre (small galaxies in wide fields)
+ZOOM = {"Lenticular": 2.2, "Irregular": 1.7, "Elliptical": 1.3, "Dwarf": 1.3}
 TITLE = "9 kinds of galaxy"
 SUB = "All real telescope photos"
 
@@ -48,7 +52,8 @@ def fetch(workdir):
                 title, text = c["title"].lower(), (c["title"] + " " + c["caption"][:300]).lower()
                 if c["nasa_id"] in used:
                     continue
-                ok = any(m.lower() in title for m in must) and not any(b.lower() in title for b in ban)
+                ok = (any(m.lower() in title for m in must) and not any(b.lower() in title for b in ban)
+                      and not any(b in text for b in BAN_ALL))
                 log(f"  {label} | {q} | {'OK ' if ok else 'no '} {c['nasa_id']} | {c['title'][:90]}")
                 if not ok:
                     continue
@@ -76,10 +81,10 @@ def fetch(workdir):
     return tiles
 
 
-def _square(path, size):
+def _square(path, size, zoom=1.0):
     im = Image.open(path).convert("RGB")
     w, h = im.size
-    s = min(w, h)
+    s = int(min(w, h) / zoom)
     im = im.crop(((w - s) // 2, (h - s) // 2, (w + s) // 2, (h + s) // 2))
     return im.resize((size, size), Image.LANCZOS)
 
@@ -101,7 +106,7 @@ def render(tiles, out_path, workdir, seconds=12.0, seed=0, style="lofi"):
     for i, tl in enumerate(tiles):
         r, c = divmod(i, 3)
         x, y = gx + c * (tile + gap), gy + r * (tile + label_h + gap)
-        im = _square(tl["path"], tile).convert("RGBA")
+        im = _square(tl["path"], tile, ZOOM.get(tl["label"], 1.0)).convert("RGBA")
         lab = Image.new("RGBA", (tile, label_h), (0, 0, 0, 0))
         ld = ImageDraw.Draw(lab)
         lw = ld.textlength(tl["label"], font=f3)
