@@ -1,6 +1,7 @@
 """Entry point: python -m autopilot.cli <generate|post|comments|command|refresh-ig|trends>"""
 import datetime as dt
 import math
+import json
 import os
 import re
 import sys
@@ -121,6 +122,15 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
                                                            and tonight.get("topics")) else 0)
     for i, idea in enumerate(ideas):
         idea["owner_pick"] = i < owner_n   # the writer is told to write the owner's topics first, in order
+    # scripts written out in full in config (tonight_topics.scripts) are made word for word, first
+    if not topic and str(tonight.get("utc_date")) == today():
+        scripted = [writer.clean_idea(cfg, json.loads(json.dumps(x))) for x in (tonight.get("scripts") or [])]
+        scripted = [x for x in scripted if x]
+        for x in scripted:
+            x["owner_pick"], x["owner_script"] = True, True
+        if scripted:
+            log("Owner's own scripts:", " | ".join(x["title"] for x in scripted))
+            ideas = scripted + ideas
     try:
         music = agents.music_scout(cfg, items, [i["title"] for i in ideas])
     except Exception as e:  # noqa: BLE001
@@ -135,6 +145,12 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
     final, dropped = [], []
     for idea, rev in zip(ideas, reviews):
         log(f"Critic: {rev.get('overall')}/10 {rev.get('verdict')} - {idea.get('title')} - {rev.get('note', '')[:160]}")
+        if idea.get("owner_script"):   # the owner's exact script: the critic's notes are shown, nothing is rewritten
+            rev["note"] = (rev.get("note") or "") + " (your script, made word for word)"
+            idea["review"], idea["music"] = rev, agents.music_for(music, idea["title"])
+            idea["ig_sound"] = music.get("instagram_sound_tip") or ""
+            final.append(idea)
+            continue
         if rev.get("verdict") == "revise":
             fixed = agents.revise(cfg, idea, rev.get("fixes", []))
             if fixed:

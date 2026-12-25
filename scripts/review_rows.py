@@ -23,6 +23,8 @@ for i in json.loads(out):
     review = meta.get("review") or {}
     if not meta.get("review"):
         continue   # made before the agent team (no critic report): not shown on the dashboard
+    if "replaced" in labels:
+        continue   # being remade: the new version gets its own row
     if "posted" in labels:
         status = "posted"
     elif "failed" in labels:
