@@ -81,6 +81,11 @@ def fetch(workdir):
     return tiles
 
 
+def _credit(tiles):
+    text = " ".join((t["title"] + " " + t["caption"]).lower() for t in tiles)
+    return "NASA, ESA, Hubble" + (" & Webb" if ("webb" in text or "jwst" in text) else "")
+
+
 def _square(path, size, zoom=1.0):
     im = Image.open(path).convert("RGB")
     w, h = im.size
@@ -123,7 +128,7 @@ def render(tiles, out_path, workdir, seconds=12.0, seed=0, style="lofi"):
         lw = ld.textlength(tl["label"], font=f3)
         ld.text(((tile - lw) / 2, 12), tl["label"], font=f3, fill=(255, 255, 255, 255))
         cells.append((x, y, im, lab))
-    foot = "Images: NASA, ESA, Hubble & Webb"
+    foot = "Images: " + _credit(tiles)
     fw = d.textlength(foot, font=quick._font(34))
     d.text(((W - fw) / 2, H - 170), foot, font=quick._font(34), fill=(170, 170, 185, 255))
     audio = os.path.join(workdir, "grid-music.wav")
@@ -173,11 +178,14 @@ def make_post(cfg, state, labels):
     _, url = gh.create_release_with_asset(tag, TITLE, "Grid quick post awaiting review.", out)
     _, still = gh.create_release_with_asset(tag + "-still", TITLE + " (last frame)", "Last frame.",
                                             os.path.join(work, "grid-final.jpg"))
-    headline = "9 kinds of galaxy, all real telescope photos: spiral, barred spiral, elliptical, lenticular, irregular, ring, merging, starburst and dwarf."
-    desc = ("Galaxies come in many shapes. Top row: spiral, barred spiral, elliptical. Middle: lenticular, "
-            "irregular, ring. Bottom: merging, starburst, dwarf. Which one is your favourite?")
-    tags = ["space", "galaxy", "galaxies", "hubble", "jwst", "astronomy", "nasa", "universe"]
-    caption = "\n\n".join([headline, desc, "Images: NASA, ESA, Hubble and Webb", " ".join(f"#{h}" for h in tags)])
+    names = [t["label"].lower() for t in tiles]
+    rows = [", ".join(names[i:i + 3]) for i in (0, 3, 6)]
+    headline = f"9 kinds of galaxy, all real telescope photos: {', '.join(names[:-1])} and {names[-1]}."
+    desc = (f"Galaxies come in many shapes. Top row: {rows[0]}. Middle: {rows[1]}. Bottom: {rows[2]}. "
+            "Which one is your favourite?")
+    credit = _credit(tiles)
+    tags = ["space", "galaxy", "galaxies", "hubble"] + (["jwst"] if "Webb" in credit else []) + ["astronomy", "nasa", "universe"]
+    caption = "\n\n".join([headline, desc, "Images: " + credit.replace(" & ", " and "), " ".join(f"#{h}" for h in tags)])
     meta = {"title": "9 Kinds of Galaxy, All Real Photos", "script": headline, "description": desc + "\n\nImages: NASA, ESA",
             "hashtags": tags, "caption": caption, "video_url": url, "tag": tag, "seconds": 12.0, "quick": True,
             "nasa_id": ",".join(t["nasa_id"] for t in tiles), "music_style": style, "ig_audio_query": genre,
