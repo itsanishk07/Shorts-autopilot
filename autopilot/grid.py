@@ -8,7 +8,7 @@ import subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from . import footage, quick
+from . import agents, footage, quick
 from .common import log
 
 W, H, FPS = quick.W, quick.H, quick.FPS
@@ -192,6 +192,19 @@ def make_post(cfg, state, labels):
             "ig_audio_id": str(track.get("audio_id") or ""),
             "ig_audio_name": " by ".join(x for x in (track.get("title"), track.get("display_artist")) if x),
             "review": {"overall": None, "verdict": "quick post", "note": "Owner's idea: 3x3 grid of real galaxy photos, each labelled."}}
+    try:   # the critic marks the post like any other script: each tile is a beat, its NASA title the visual
+        draft = {"title": meta["title"], "format": "grid quick post: 9 labelled real photos, no voice, 12 s, music only",
+                 "trend_reason": "Owner's own idea: one board showing the types of galaxy with real photos.",
+                 "beats": [{"text": TITLE + ". " + SUB + ".", "visual": "title card", "kicker": ""}]
+                          + [{"text": t["label"], "visual": f"NASA {t['nasa_id']}: {t['title']}", "kicker": t["label"]}
+                             for t in tiles],
+                 "sources": [f"https://images.nasa.gov/details/{t['nasa_id']}" for t in tiles]}
+        rv = agents.critic(cfg, [draft], {"summary": ""}, [])[0]
+        if rv.get("overall") is not None:
+            meta["review"] = rv
+            log(f"Critic: {rv.get('overall')}/10 | {rv.get('note', '')}")
+    except Exception as e:  # noqa: BLE001
+        log("Critic could not review the grid:", e)
     rows = "\n".join(f"| {t['label']} | [{t['nasa_id']}](https://images.nasa.gov/details/{t['nasa_id']}) | {t['title']} |"
                      for t in tiles)
     music_ig = f'"{meta["ig_audio_name"]}" ({genre})' if meta["ig_audio_name"] else f'a {genre} track from its library'
@@ -207,6 +220,8 @@ def make_post(cfg, state, labels):
 {rows}
 
 **Music:** YouTube and Facebook get our own {style} track. Instagram gets {music_ig}.
+
+{agents.review_markdown(meta["review"]) if meta["review"].get("overall") is not None else ""}
 
 **Caption**
 ```
