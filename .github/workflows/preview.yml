@@ -1,12 +1,8 @@
 name: Preview sample videos
 # Renders sample Shorts as prereleases only. No review issue is opened, so nothing
-# from this workflow can ever be posted. Runs when this file changes on a claude/* branch,
-# or by hand (Actions tab > Preview sample videos > Run workflow).
-# Last trigger: skip topics with no pictures of their own (run 5).
+# from this workflow can ever be posted. Runs only by hand (Actions tab > Preview sample videos >
+# Run workflow), because each run spends Claude credit: a branch push never starts it.
 on:
-  push:
-    branches: ["claude/**"]
-    paths: [".github/workflows/preview.yml"]   # touch this file to render samples
   workflow_dispatch:
     inputs:
       topic: { description: "Optional topic for the first sample", required: false, default: "" }
