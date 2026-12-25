@@ -498,11 +498,17 @@ def cmd_comments():
             found += instagram.new_comments(seen)
         except Exception as e:  # noqa: BLE001
             log("Instagram comments failed:", e)
+    if cfg["posting"].get("facebook") and os.environ.get("FACEBOOK_PAGE_ID"):
+        try:
+            from . import facebook
+            found += facebook.new_comments(seen)
+        except Exception as e:  # noqa: BLE001
+            log("Facebook comments failed:", e)
     found = found[: cfg["comments"].get("max_replies_per_run", 20)]
     log(f"{len(found)} new comments")
     if not found:
         return
-    drafts = writer.draft_replies(cfg, "YouTube/Instagram", found)
+    drafts = writer.draft_replies(cfg, "YouTube/Instagram/Facebook", found)
     by_id = {c["id"]: c for c in found}
     items, lines = [], []
     for n, d in enumerate([d for d in drafts if d["id"] in by_id], 1):
@@ -532,6 +538,9 @@ def post_replies(issue, numbers):
             if platform == "yt":
                 from . import youtube
                 youtube.reply(cid, it["reply"])
+            elif platform == "fb":
+                from . import facebook
+                facebook.reply(cid, it["reply"])
             else:
                 from . import instagram
                 instagram.reply(cid, it["reply"])
