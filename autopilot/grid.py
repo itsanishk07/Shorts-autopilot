@@ -84,7 +84,11 @@ def fetch(workdir):
 
 
 def _name(t):
-    m = re.search(r"\b(NGC \d+[A-Z]?|IC \d+|Arp \d+|M ?\d{1,3}|Messier \d{1,3}|Antennae)\b", t["title"] + " " + t["caption"])
+    # the picture's own galaxy: named in its title, or in the caption's first sentence (later sentences
+    # often compare it with other galaxies, so a name there could be the wrong one)
+    pat = r"\b(NGC \d+[A-Z]?|IC \d+|Arp \d+|M ?\d{1,3}|Messier \d{1,3}|Antennae)\b"
+    first = re.split(r"(?<=[a-z0-9)])\. ", t["caption"])[0]
+    m = re.search(pat, t["title"]) or re.search(pat, first)
     return m.group(1).replace("Messier ", "M").replace("M ", "M") if m else ""
 
 
@@ -227,7 +231,9 @@ def make_post(cfg, state, labels):
                  "trend_reason": "Owner's own idea: one board showing the types of galaxy with real photos.",
                  "beats": [{"text": TITLE + ". " + SUB + ".", "visual": "title card", "kicker": ""}]
                           + [{"text": t["label"], "visual": f"NASA {t['nasa_id']}: {t['title']}", "kicker": t["label"]}
-                             for t in tiles],
+                             for t in tiles]
+                          + [{"text": "You are here. The Milky Way is a barred spiral.",
+                              "visual": "the barred spiral tile circled, the others dimmed", "kicker": "YOU ARE HERE"}],
                  "sources": [f"https://images.nasa.gov/details/{t['nasa_id']}" for t in tiles]}
         rv = agents.critic(cfg, [draft], {"summary": ""}, [])[0]
         if rv.get("overall") is not None:
