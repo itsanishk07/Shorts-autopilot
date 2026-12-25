@@ -92,3 +92,40 @@ def publish_reel(path, description):
     link = f"https://www.facebook.com/reel/{vid}"
     log("Facebook reel published:", link)
     return link
+
+
+# ------------------------------------------------------------------ comments
+def new_comments(seen):
+    """New top-level comments on the Page's recent Reels that the Page hasn't answered yet.
+    Reading needs pages_read_user_content (or pages_read_engagement) on the token."""
+    pid, tok = page_id(), page_token()
+    vids = _check(http("GET", f"{GRAPH}/{pid}/video_reels",
+                       params={"fields": "id,description", "limit": 15, "access_token": tok}), "reels").get("data", [])
+    out = []
+    for v in vids:
+        cs = _check(http("GET", f"{GRAPH}/{v['id']}/comments",
+                         params={"fields": "id,message,from{id,name},comments.limit(25){from{id}}", "limit": 50,
+                                 "filter": "toplevel", "access_token": tok}), "comments").get("data", [])
+        for c in cs:
+            who = c.get("from") or {}
+            if f"fb:{c['id']}" in seen or who.get("id") == pid:
+                continue
+            if any((r.get("from") or {}).get("id") == pid for r in (c.get("comments") or {}).get("data", [])):
+                continue
+            out.append({"id": f"fb:{c['id']}", "platform": "Facebook", "author": who.get("name", "someone"),
+                        "text": (c.get("message") or "")[:500], "video_title": (v.get("description") or "")[:80]})
+    return out
+
+
+def reply(comment_id, text):
+    """Reply as the Page. Needs pages_manage_engagement on the token."""
+    _check(http("POST", f"{GRAPH}/{comment_id}/comments", data={"message": text, "access_token": page_token()}), "reply")
+
+
+def permissions():
+    """Which permissions the Facebook token was granted (names only, never the token)."""
+    tok = os.environ.get("FACEBOOK_PAGE_TOKEN", "").strip()
+    r = http("GET", f"{GRAPH}/me/permissions", params={"access_token": tok})
+    if r.status_code != 200:
+        return None
+    return sorted(p["permission"] for p in r.json().get("data", []) if p.get("status") == "granted")
