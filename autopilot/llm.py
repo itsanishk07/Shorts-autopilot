@@ -40,6 +40,14 @@ def save_usage():
         row[k] = round(row.get(k, 0) + v, 4) if k == "usd" else row.get(k, 0) + v
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(dict(sorted(data.items())[-120:]), indent=1), encoding="utf-8")
+    # this run's own spend, kept apart so runs that don't commit state to main (previews, tests, one-offs)
+    # can still add it to main's total with scripts/add_usage_to_main.py
+    run = ROOT / "state" / "usage-run.json"
+    prev = json.loads(run.read_text(encoding="utf-8")) if run.exists() else {}
+    r2 = prev.setdefault(day, {"calls": 0, "input_tokens": 0, "output_tokens": 0, "usd": 0.0, "images": 0})
+    for k, v in _usage.items():
+        r2[k] = round(r2.get(k, 0) + v, 4) if k == "usd" else r2.get(k, 0) + v
+    run.write_text(json.dumps(prev, indent=1), encoding="utf-8")
     log(f"Spend this run: ${_usage['usd']:.3f} ({_usage['calls']} Claude calls, {_usage['images']} AI images)")
     for k in _usage:
         _usage[k] = 0

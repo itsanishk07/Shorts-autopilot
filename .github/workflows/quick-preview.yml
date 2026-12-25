@@ -28,3 +28,10 @@ jobs:
           INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           QUICK_PLAN: "1"
+      - name: Add this run's Claude spend to the dashboard total
+        if: always()
+        run: |
+          cp state/usage-run.json /tmp/usage-run.json 2>/dev/null || exit 0
+          git show origin/main:scripts/add_usage_to_main.py > /tmp/add_usage.py 2>/dev/null || cp scripts/add_usage_to_main.py /tmp/add_usage.py
+          mkdir -p state && cp /tmp/usage-run.json state/usage-run.json
+          python /tmp/add_usage.py
