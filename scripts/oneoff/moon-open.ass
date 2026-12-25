@@ -1,0 +1,19 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Inter Display,90,&H00FFFFFF,&H00FFFFFF,&H64000000,&H8C000000,-1,0,0,0,100,100,0,0,1,2.2,3,5,90,90,0,1
+Style: Kick,Inter Display,72,&H00FFFFFF,&H00FFFFFF,&H78000000,&H96000000,0,0,0,0,100,100,14,0,1,1.2,2,5,80,80,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.10,0:00:00.38,Cap,,0,0,0,,{\pos(540,1382)\fscx88\fscy88\t(0,110,\fscx100\fscy100)\blur0.6}{\1c&H00FFFFFF\1a&H00&}Moon {\1c&H00FFFFFF\1a&H80&}dust {\1c&H00FFFFFF\1a&H80&}wore
+Dialogue: 1,0:00:00.38,0:00:00.66,Cap,,0,0,0,,{\pos(540,1382)\blur0.6}{\1c&H00FFFFFF\1a&H00&}Moon {\1c&H00FFFFFF\1a&H00&}dust {\1c&H00FFFFFF\1a&H80&}wore
+Dialogue: 1,0:00:00.66,0:00:01.03,Cap,,0,0,0,,{\pos(540,1382)\blur0.6}{\1c&H00FFFFFF\1a&H00&}Moon {\1c&H00FFFFFF\1a&H00&}dust {\1c&H00FFFFFF\1a&H00&}wore
+Dialogue: 1,0:00:01.03,0:00:01.27,Cap,,0,0,0,,{\pos(540,1382)\fscx88\fscy88\t(0,110,\fscx100\fscy100)\blur0.6}{\1c&H00FFFFFF\1a&H00&}through {\1c&H0066B7F2\1a&H80&}Apollo {\1c&H00FFFFFF\1a&H80&}spacesuits
+Dialogue: 1,0:00:01.27,0:00:01.70,Cap,,0,0,0,,{\pos(540,1382)\blur0.6}{\1c&H00FFFFFF\1a&H00&}through {\1c&H0066B7F2\1a&H00&}Apollo {\1c&H00FFFFFF\1a&H80&}spacesuits
