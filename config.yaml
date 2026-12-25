@@ -155,61 +155,67 @@ tonight_topics:
       hook_style: Movie tie-in
       trend_reason: 'Avengers: Doomsday, Marvel''s multiverse film, opened Dec 18, 2026 and passed $1 billion worldwide in six days (Variety).'
       beats:
-      - text: 'Avengers: Doomsday is a billion-dollar bet that other universes exist.'
+      - text: 'Avengers: Doomsday is a billion-dollar bet on one idea: other universes exist, and they can collide.'
         kicker: 'AVENGERS: DOOMSDAY'
         real: false
         visual: ''
         backup: galaxies
         image_prompt: a dark cinema screen splitting into dozens of glowing mirrored universes, audience silhouettes in the foreground, cinematic, no logos, no text
-      - text: Physics has two real versions of that idea.
-        kicker: TWO REAL THEORIES
+      - text: Marvel calls those collisions incursions. Real physics has two multiverse theories. Here's how each stacks up.
+        kicker: MARVEL VS PHYSICS
         real: false
         visual: ''
         backup: galaxies
-        image_prompt: two glowing portals side by side floating in deep space, each showing a different starfield, cinematic sci-fi, no people, no text
-      - text: 'One: many worlds. Hugh Everett, 1957. Every quantum choice splits reality.'
+        image_prompt: two glowing universes drifting toward each other in deep space, their edges about to touch with crackling light, cinematic sci-fi, no text
+      - text: 'Theory one: many worlds. Hugh Everett, 1957. Every quantum choice splits reality.'
         kicker: MANY WORLDS, 1957
         real: false
         visual: ''
         backup: quantum
         image_prompt: a single beam of light in space splitting again and again into branching glowing paths like a tree of timelines, cinematic, no text
-      - text: Somewhere, another you made the other call.
-        kicker: ''
+      - text: 'Like Marvel''s variants: somewhere, another you made the other call.'
+        kicker: REAL-LIFE VARIANTS?
         real: false
         visual: ''
         backup: mirror
         image_prompt: a person seen from behind at a fork in a neon city street, a mirror-image copy of them walking down the other street, night, cinematic, no text
-      - text: 'Two: bubble universes. Inflation may keep blowing new universes, like foam.'
+      - text: But those worlds never touch. No portals, no team-ups.
+        kicker: NO CROSSOVERS
+        real: false
+        visual: ''
+        backup: mirror
+        image_prompt: two identical glowing cities floating side by side in space, separated by a dark gap that nothing crosses, cinematic, no text
+      - text: 'Theory two: bubble universes. Inflation may keep blowing new ones, like foam.'
         kicker: BUBBLE UNIVERSES
         real: false
         visual: ''
         backup: galaxies
         image_prompt: countless translucent soap-bubble universes floating in black space, each bubble holding its own galaxies and stars, cinematic, no text
-      - text: 'This is our bubble: Webb''s deep field, thousands of galaxies in a speck of sky.'
+      - text: 'This is ours: Webb''s deep field, thousands of galaxies in a speck of sky.'
         kicker: OUR BUBBLE
         real: true
         visual: Webb First Deep Field SMACS 0723
         backup: Webb deep field galaxies
         image_prompt: a deep field of thousands of galaxies, telescope image
-      - text: Scientists searched the oldest light for a bruise from another bubble. Nothing yet.
+      - text: 'And here''s the twist: bubbles can collide, a real-life incursion.'
+        kicker: A REAL INCURSION
+        real: false
+        visual: ''
+        backup: galaxies
+        image_prompt: two giant translucent bubble universes colliding in space, a bright ring of light where their walls meet, cinematic, no text
+      - text: A hit would leave a bruise in the oldest light. Scientists looked. Nothing yet.
         kicker: COSMIC BRUISES
         real: true
         visual: Planck cosmic microwave background
         backup: cosmic microwave background
         image_prompt: an oval all-sky map of the cosmic microwave background in mottled blue and orange
-      - text: 'The catch the movies skip: neither is proven, and nobody crosses over.'
-        kicker: THE CATCH
-        real: false
-        visual: ''
-        backup: mirror
-        image_prompt: a hand pressed against a huge pane of glass in space, a mirrored copy of the same cosmos on the other side, unreachable, cinematic, no text
-      - text: No portals. Just maybe a twin you'll never meet.
-        kicker: ''
+      - text: 'So Doomsday gets one thing right: universes might collide. Just don''t wait for a portal.'
+        kicker: DOOMSDAY VS REALITY
         real: false
         visual: ''
         backup: Earth
-        image_prompt: planet Earth reflected again and again in an endless row of mirrors stretching into space, cinematic, no text
-      description: 'Avengers: Doomsday is all about the multiverse. Real physics has two versions: Hugh Everett''s many-worlds idea (1957) and bubble universes from eternal inflation (Guth, Linde, Vilenkin). Neither is proven, and in both, nothing crosses between universes. Spoiler-free.'
+        image_prompt: planet Earth reflected again and again in an endless row of mirrors stretching into space, a faint crack of light across them, cinematic, no text
+      description: 'Avengers: Doomsday is built on colliding universes (Marvel''s incursions). Real physics has two multiverse ideas: Hugh Everett''s many worlds (1957), whose branches never interact, and bubble universes from eternal inflation, which could in principle collide and leave marks in the cosmic microwave background. Searches of Planck and WMAP data have found none so far. Spoiler-free.'
       hashtags:
       - avengersdoomsday
       - multiverse
@@ -221,6 +227,8 @@ tonight_topics:
       - https://variety.com/2026/film/box-office/avengers-doomsday-1-billion-six-days-tying-spider-man-brand-new-day-record-1236981384/
       - https://plato.stanford.edu/entries/qm-everett/
       - https://science.nasa.gov/mission/webb/early-highlights/
+      - https://arxiv.org/abs/1012.1995
+      - https://www.marvel.com/movies/avengers-doomsday
 owner_ideas:
   - "Musk's plan for a Moon city vs what the Moon allows (date every Musk claim)"
   - "Virgin Galactic's space plane and its feathering tail"
