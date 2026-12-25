@@ -145,9 +145,82 @@ tonight_topics:
   # allowance resets; the 1 AM Dubai nightly run on Dec 25 UTC leaves them alone.
   utc_date: "2026-12-26"
   topics:
-    - "Avengers: Doomsday is the multiverse movie everyone is watching. Could parallel universes actually exist? Real physics: Everett's many-worlds and eternal-inflation bubble universes"
     - "Could a tractor beam really work? From the Enterprise towing ships to the Death Star pulling in the Millennium Falcon, versus real acoustic and optical tractor beams in labs"
-  notes: "Topic 1 remakes the owner's rejected multiverse video ('not catchy'). Open with a catchy sci-fi movie hook in the first line: Avengers: Doomsday (in cinemas since Dec 18, 2026, Marvel's multiverse film; over $1 billion worldwide in six days, per Variety) plus a quick nod to other multiverse films (Everything Everywhere All at Once, Spider-Verse). Keep Doomsday references light and spoiler-free: name the film and its multiverse premise only, no plot, characters' fates or twists. Then explain many-worlds (Hugh Everett, 1957), decoherence, and eternal inflation's bubble universes (Guth, Linde, Vilenkin); say clearly none is proven. Visuals must look like a multiverse: Hubble and Webb deep fields, cosmic-microwave-background maps, and AI stills of branching or mirrored universes, soap-bubble universes and split timelines; no film clips, logos, posters, costumes or characters. Use a different music mood from the first version (more tense and cinematic). Hashtags: avengersdoomsday, multiverse, marvel, physics, shorts. Topic 2 was carried over from Dec 24 (a viewer's comment idea): no film clips, logos, posters or ship designs copied from the films, science pictures and AI stills only."
+  notes: "The owner's idea came from a viewer comment (Star Trek and Star Wars). Use no film clips, logos, posters or ship designs copied from the films: science pictures and AI stills only."
+  # the multiverse remake, written out in full after the owner said the first version had no Doomsday angle and
+  # pictures unrelated to the lines; it is made word for word, one picture per line
+  scripts:
+    - title: 'Avengers: Doomsday vs Real Multiverse Physics'
+      format: sci-fi vs real science
+      hook_style: Movie tie-in
+      trend_reason: 'Avengers: Doomsday, Marvel''s multiverse film, opened Dec 18, 2026 and passed $1 billion worldwide in six days (Variety).'
+      beats:
+      - text: 'Avengers: Doomsday is a billion-dollar bet that other universes exist.'
+        kicker: 'AVENGERS: DOOMSDAY'
+        real: false
+        visual: ''
+        backup: galaxies
+        image_prompt: a dark cinema screen splitting into dozens of glowing mirrored universes, audience silhouettes in the foreground, cinematic, no logos, no text
+      - text: Physics has two real versions of that idea.
+        kicker: TWO REAL THEORIES
+        real: false
+        visual: ''
+        backup: galaxies
+        image_prompt: two glowing portals side by side floating in deep space, each showing a different starfield, cinematic sci-fi, no people, no text
+      - text: 'One: many worlds. Hugh Everett, 1957. Every quantum choice splits reality.'
+        kicker: MANY WORLDS, 1957
+        real: false
+        visual: ''
+        backup: quantum
+        image_prompt: a single beam of light in space splitting again and again into branching glowing paths like a tree of timelines, cinematic, no text
+      - text: Somewhere, another you made the other call.
+        kicker: ''
+        real: false
+        visual: ''
+        backup: mirror
+        image_prompt: a person seen from behind at a fork in a neon city street, a mirror-image copy of them walking down the other street, night, cinematic, no text
+      - text: 'Two: bubble universes. Inflation may keep blowing new universes, like foam.'
+        kicker: BUBBLE UNIVERSES
+        real: false
+        visual: ''
+        backup: galaxies
+        image_prompt: countless translucent soap-bubble universes floating in black space, each bubble holding its own galaxies and stars, cinematic, no text
+      - text: 'This is our bubble: Webb''s deep field, thousands of galaxies in a speck of sky.'
+        kicker: OUR BUBBLE
+        real: true
+        visual: Webb First Deep Field SMACS 0723
+        backup: Webb deep field galaxies
+        image_prompt: a deep field of thousands of galaxies, telescope image
+      - text: Scientists searched the oldest light for a bruise from another bubble. Nothing yet.
+        kicker: COSMIC BRUISES
+        real: true
+        visual: Planck cosmic microwave background
+        backup: cosmic microwave background
+        image_prompt: an oval all-sky map of the cosmic microwave background in mottled blue and orange
+      - text: 'The catch the movies skip: neither is proven, and nobody crosses over.'
+        kicker: THE CATCH
+        real: false
+        visual: ''
+        backup: mirror
+        image_prompt: a hand pressed against a huge pane of glass in space, a mirrored copy of the same cosmos on the other side, unreachable, cinematic, no text
+      - text: No portals. Just maybe a twin you'll never meet.
+        kicker: ''
+        real: false
+        visual: ''
+        backup: Earth
+        image_prompt: planet Earth reflected again and again in an endless row of mirrors stretching into space, cinematic, no text
+      description: 'Avengers: Doomsday is all about the multiverse. Real physics has two versions: Hugh Everett''s many-worlds idea (1957) and bubble universes from eternal inflation (Guth, Linde, Vilenkin). Neither is proven, and in both, nothing crosses between universes. Spoiler-free.'
+      hashtags:
+      - avengersdoomsday
+      - multiverse
+      - marvel
+      - physics
+      - shorts
+      visual_source: nasa
+      sources:
+      - https://variety.com/2026/film/box-office/avengers-doomsday-1-billion-six-days-tying-spider-man-brand-new-day-record-1236981384/
+      - https://plato.stanford.edu/entries/qm-everett/
+      - https://science.nasa.gov/mission/webb/early-highlights/
 owner_ideas:
   - "Musk's plan for a Moon city vs what the Moon allows (date every Musk claim)"
   - "Virgin Galactic's space plane and its feathering tail"
