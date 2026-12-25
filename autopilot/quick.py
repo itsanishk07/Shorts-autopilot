@@ -88,7 +88,15 @@ def pick_and_locate(story, cfg, cands):
             "r": max(0.03, min(0.3, float(d.get("r", 0.1)))), "rest": [c for j, (c, _) in enumerate(keep) if j != i]}
 
 
-MUSIC_STYLES = ["house", "synthwave", "trap", "cinematic", "breakbeat"]
+MUSIC_STYLES = ["house", "synthwave", "trap", "cinematic", "breakbeat", "lofi", "piano"]
+# Instagram music genres, rotated so posts don't share a vibe (searched in its licensed library)
+IG_GENRES = ["lofi chill", "acoustic guitar", "jazz", "piano", "orchestral epic", "indie rock",
+             "hip hop beat", "funk groove", "latin", "ambient", "retro synth", "afrobeat"]
+
+
+def pick_genre(state):
+    recent = state.get("recent_ig_genres", [])[-5:]
+    return random.choice([g for g in IG_GENRES if g not in recent] or IG_GENRES)
 
 
 def pick_style(state):
@@ -183,6 +191,8 @@ def _styled_track(path, seconds, seed, style):
     and a reese bass."""
     SR = sound.SR
     rng = np.random.default_rng(seed)
+    if style in ("lofi", "piano"):
+        return _soft_track(path, seconds, seed, style)
     bpm = {"synthwave": 100, "trap": 140, "cinematic": 90, "breakbeat": 170}[style]
     n = int(SR * (seconds + 0.5))
     t = np.arange(n) / SR
@@ -280,6 +290,67 @@ def _styled_track(path, seconds, seed, style):
     mix *= np.minimum(1, (seconds + 0.5 - t) / 0.6).clip(0, 1)
     mix /= np.max(np.abs(mix)) + 1e-9
     d = int(SR * 0.008)
+    sound._write(path, np.stack([mix, np.concatenate([np.zeros(d), mix[:-d]])], axis=1) * 0.8)
+    return path
+
+
+def _soft_track(path, seconds, seed, style):
+    """lofi: 82 BPM swung boom-bap, dusty jazz chords (7ths), vinyl crackle; piano: solo felt-piano
+    arpeggios, no drums. Both clearly a different genre from the electronic styles."""
+    SR = sound.SR
+    rng = np.random.default_rng(seed)
+    bpm = 82 if style == "lofi" else 96
+    beat = 60 / bpm
+    n = int(SR * (seconds + 0.5))
+    t = np.arange(n) / SR
+    root = float(rng.choice([130.81, 146.83, 155.56, 174.61]))      # C3, D3, Eb3, F3
+    prog = [[0, 4, 7, 11, 14], [9, 12, 16, 19], [2, 5, 9, 12, 16], [7, 11, 14, 17]]   # Imaj9 vi7 ii9 V7
+    mix = np.zeros(n)
+
+    def put(sig, at):
+        at = int(at * SR)
+        if 0 <= at < n:
+            e = min(n, at + len(sig)); mix[at:e] += sig[:e - at]
+
+    def piano(f, dur, vel):
+        tt = np.arange(int(SR * dur)) / SR
+        tone = sum(np.sin(2 * np.pi * f * k * tt) * (0.6 ** (k - 1)) for k in (1, 2, 3, 4))
+        return tone * np.exp(-tt * (2.2 + f / 400)) * np.minimum(1, tt / 0.005) * vel
+    bars = int(seconds / (beat * 4)) + 2
+    for b in range(bars):
+        ch = prog[b % len(prog)]
+        if style == "lofi":
+            for j, c in enumerate(ch):                    # strummed chord, slightly rolled
+                put(piano(root * 2 ** (c / 12), beat * 3.8, 0.09), b * 4 * beat + j * 0.018)
+            for q in range(4):
+                sw = 0.08 if q % 2 else 0.0               # swing
+                kt = np.arange(int(SR * 0.3)) / SR
+                if q in (0, 2):
+                    put(np.sin(2 * np.pi * np.cumsum(50 + 60 * np.exp(-kt * 30)) / SR) * np.exp(-kt * 9) * 0.8,
+                        (b * 4 + q + sw) * beat)
+                else:
+                    sn = rng.standard_normal(int(SR * 0.18)) * np.exp(-np.arange(int(SR * 0.18)) / SR * 25)
+                    put(sn * 0.18, (b * 4 + q + sw) * beat)
+                ht = rng.standard_normal(int(SR * 0.03)) * np.exp(-np.arange(int(SR * 0.03)) / SR * 90) * 0.05
+                put(ht, (b * 4 + q + 0.5 + sw) * beat)
+            bt = np.arange(int(SR * beat * 3.8)) / SR      # warm bass
+            put(np.sin(2 * np.pi * root / 2 * 2 ** (ch[0] / 12) * bt) * np.exp(-bt * 0.8) * 0.35, b * 4 * beat)
+        else:
+            notes = ch + [ch[1] + 12, ch[2] + 12]
+            for k8 in range(8):                           # flowing arpeggio
+                c = notes[[0, 2, 1, 3, 2, 4, 3, 5][k8] % len(notes)]
+                put(piano(root * 2 ** (c / 12), beat * 1.6, 0.16), (b * 4 + k8 / 2) * beat)
+            put(piano(root / 2 * 2 ** (ch[0] / 12), beat * 4, 0.22), b * 4 * beat)
+    if style == "lofi":                                   # vinyl crackle + gentle low-pass
+        cr = (rng.random(n) > 0.9985) * rng.standard_normal(n) * 0.25 + rng.standard_normal(n) * 0.004
+        mix += cr
+        a = 0.25
+        for i in range(1, n):
+            mix[i] = mix[i - 1] + a * (mix[i] - mix[i - 1])
+    mix = np.tanh(mix * 1.3)
+    mix *= np.minimum(1, t / 0.3) * np.minimum(1, (seconds + 0.5 - t) / 0.8).clip(0, 1)
+    mix /= np.max(np.abs(mix)) + 1e-9
+    d = int(SR * 0.012)
     sound._write(path, np.stack([mix, np.concatenate([np.zeros(d), mix[:-d]])], axis=1) * 0.8)
     return path
 
@@ -634,8 +705,10 @@ def daily(cfg, state, labels):
     track = {}
     try:
         from . import instagram
-        track = instagram.find_audio(story.get("music_query", "upbeat cinematic"),
-                                     avoid=state.get("used_audio_ids", [])[-30:]) or {}
+        genre = pick_genre(state)
+        story["music_query"] = genre
+        state.setdefault("recent_ig_genres", []).append(genre)
+        track = instagram.find_audio(genre, avoid=state.get("used_audio_ids", [])[-30:]) or {}
     except BaseException as e:  # noqa: BLE001  a missing token exits; the post can still pick music when it goes out
         log("Could not pick the Instagram track now:", e)
     if track.get("audio_id"):
