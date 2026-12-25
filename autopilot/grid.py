@@ -13,32 +13,47 @@ from .common import log
 
 W, H, FPS = quick.W, quick.H, quick.FPS
 
-# (label, NASA image-library search, words one of which must appear in the title or caption)
+# (label, NASA image-library searches, words one of which must be in the TITLE, words that rule a picture out)
 GALAXIES = [
-    ("Spiral", ["Messier 101 Pinwheel Galaxy Hubble", "M101 spiral galaxy"], ["M101", "Messier 101", "Pinwheel"]),
-    ("Barred spiral", ["NGC 1300 barred spiral galaxy", "NGC 1300 Hubble"], ["NGC 1300"]),
-    ("Elliptical", ["Messier 87 elliptical galaxy", "M87 galaxy Hubble", "NGC 4150 elliptical"], ["M87", "Messier 87", "NGC 4150", "elliptical"]),
-    ("Lenticular", ["NGC 5866 Spindle Galaxy", "lenticular galaxy Hubble"], ["NGC 5866", "lenticular"]),
-    ("Irregular", ["NGC 1427A irregular galaxy", "irregular galaxy Hubble"], ["NGC 1427A", "irregular"]),
-    ("Ring", ["Hoag's Object ring galaxy", "Cartwheel galaxy Webb"], ["Hoag", "Cartwheel", "ring galaxy"]),
-    ("Merging", ["Antennae Galaxies Hubble", "interacting galaxies Arp 273"], ["Antennae", "Arp 273", "interacting", "merging"]),
-    ("Starburst", ["Messier 82 starburst galaxy Hubble", "M82 Cigar Galaxy"], ["M82", "Messier 82", "starburst"]),
-    ("Dwarf", ["NGC 4214 dwarf galaxy Hubble", "dwarf galaxy Hubble"], ["NGC 4214", "dwarf"]),
+    ("Spiral", ["Messier 101 Pinwheel Galaxy", "M101 Hubble", "Messier 74 spiral galaxy", "spiral galaxy Hubble", "face-on spiral galaxy"],
+     ["M101", "Messier 101", "Pinwheel", "M74", "Messier 74", "spiral"], ["dwarf", "barred", "lenticular", "elliptical"]),
+    ("Barred spiral", ["NGC 1300 barred spiral galaxy", "NGC 1300 Hubble", "barred spiral galaxy Hubble"],
+     ["NGC 1300", "barred"], ["dwarf"]),
+    ("Elliptical", ["Hubble elliptical galaxy", "giant elliptical galaxy", "elliptical galaxy", "Messier 87 Hubble",
+                    "Messier 49", "Messier 59", "NGC 4150", "NGC 1132"],
+     ["elliptical", "M87", "Messier 87", "Messier 49", "Messier 59", "NGC 4150", "NGC 1132"], ["jet", "black hole", "spiral", "lenticular"]),
+    ("Lenticular", ["NGC 5866 Spindle Galaxy", "lenticular galaxy Hubble", "lenticular galaxy", "Sombrero"],
+     ["NGC 5866", "lenticular", "Spindle"], ["dwarf"]),
+    ("Irregular", ["NGC 1427A irregular galaxy", "irregular galaxy Hubble", "irregular galaxy", "NGC 4449"],
+     ["NGC 1427A", "irregular", "NGC 4449"], []),
+    ("Ring", ["Hoag's Object", "Cartwheel galaxy Webb", "ring galaxy Hubble", "ring galaxy"],
+     ["Hoag", "Cartwheel", "ring galaxy", "ring"], ["Saturn", "Uranus", "Neptune", "nebula"]),
+    ("Merging", ["Antennae Galaxies Hubble", "Arp 273", "interacting galaxies Hubble", "merging galaxies Hubble"],
+     ["Antennae", "Arp 273", "interacting", "merging", "merger", "colliding"], []),
+    ("Starburst", ["Messier 82 starburst galaxy Hubble", "M82 Cigar Galaxy", "starburst galaxy Hubble", "starburst galaxy"],
+     ["M82", "Messier 82", "Cigar", "starburst"], []),
+    ("Dwarf", ["NGC 4214 dwarf galaxy Hubble", "dwarf galaxy Hubble", "dwarf galaxy", "NGC 5474"],
+     ["NGC 4214", "dwarf", "NGC 5474"], ["spheroidal", "illustration"]),
 ]
 TITLE = "9 kinds of galaxy"
 SUB = "All real telescope photos"
 
 
 def fetch(workdir):
-    tiles = []
-    for label, queries, must in GALAXIES:
+    tiles, used = [], set()
+    for label, queries, must, ban in GALAXIES:
         got = None
         for q in queries:
-            for c in quick.search_nasa_full(q, n=8):
-                text = (c["title"] + " " + c["caption"]).lower()
-                if not any(m.lower() in text for m in must):
+            for c in quick.search_nasa_full(q, n=20):
+                title, text = c["title"].lower(), (c["title"] + " " + c["caption"][:300]).lower()
+                if c["nasa_id"] in used:
                     continue
-                if any(x in text for x in ("illustration", "artist's concept", "artist concept", "diagram", "chart")):
+                ok = any(m.lower() in title for m in must) and not any(b.lower() in title for b in ban)
+                log(f"  {label} | {q} | {'OK ' if ok else 'no '} {c['nasa_id']} | {c['title'][:90]}")
+                if not ok:
+                    continue
+                if any(x in text for x in ("illustration", "artist's concept", "artist concept", "diagram", "chart",
+                                           "graphic", "annotated", "labeled", "compass")):
                     continue
                 assets = quick._nasa_asset(c["nasa_id"])
                 if not assets:
@@ -55,6 +70,7 @@ def fetch(workdir):
                 break
         if not got:
             raise RuntimeError(f"no real picture found for {label}")
+        used.add(got["nasa_id"])
         log(f"Grid tile {label}: {got['nasa_id']} | {got['title']} | {got['caption'][:160]}")
         tiles.append(got)
     return tiles
