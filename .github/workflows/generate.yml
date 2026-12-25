@@ -46,3 +46,10 @@ jobs:
             git commit -m "Daily state and trend report"
             git pull --rebase -q && git push
           fi
+      - name: Add the spend to main's total (runs started on other branches)
+        if: ${{ always() && github.ref != 'refs/heads/main' }}
+        run: |
+          cp state/usage-run.json /tmp/usage-run.json 2>/dev/null || exit 0
+          cp scripts/add_usage_to_main.py /tmp/add_usage.py
+          mkdir -p state && cp /tmp/usage-run.json state/usage-run.json
+          python /tmp/add_usage.py
