@@ -6,7 +6,7 @@ import random
 import subprocess
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from . import footage, quick
 from .common import log
@@ -15,8 +15,8 @@ W, H, FPS = quick.W, quick.H, quick.FPS
 
 # (label, NASA image-library searches, words one of which must be in the TITLE, words that rule a picture out)
 GALAXIES = [
-    ("Spiral", ["Messier 101 Pinwheel Galaxy", "M101 Hubble", "Messier 74 spiral galaxy", "spiral galaxy Hubble", "face-on spiral galaxy"],
-     ["M101", "Messier 101", "Pinwheel", "M74", "Messier 74", "spiral"], ["dwarf", "barred", "lenticular", "elliptical"]),
+    ("Spiral", ["Hubble M101", "Messier 101 Hubble", "Whirlpool Galaxy Hubble", "M51 Hubble", "Messier 101 Pinwheel Galaxy", "Messier 74 spiral galaxy", "spiral galaxy Hubble", "face-on spiral galaxy"],
+     ["M101", "Messier 101", "M 101", "Pinwheel", "Whirlpool", "M51", "M74", "Messier 74", "spiral"], ["dwarf", "barred", "lenticular", "elliptical"]),
     ("Barred spiral", ["NGC 1300 barred spiral galaxy", "NGC 1300 Hubble", "barred spiral galaxy Hubble"],
      ["NGC 1300", "barred"], ["dwarf"]),
     ("Elliptical", ["Hubble elliptical galaxy", "giant elliptical galaxy", "elliptical galaxy", "Messier 87 Hubble",
@@ -26,8 +26,8 @@ GALAXIES = [
      ["NGC 5866", "lenticular", "Spindle"], ["dwarf"]),
     ("Irregular", ["NGC 1427A irregular galaxy", "irregular galaxy Hubble", "irregular galaxy", "NGC 4449"],
      ["NGC 1427A", "irregular", "NGC 4449"], []),
-    ("Ring", ["Hoag Object", "Cartwheel Galaxy", "Webb Cartwheel", "ring galaxy Hubble", "polar ring galaxy Hubble", "ring galaxy"],
-     ["Hoag", "Cartwheel", "ring galaxy", "polar ring"], ["Saturn", "Uranus", "Neptune", "nebula", "rings and arcs"]),
+    ("Polar ring", ["polar ring galaxy Hubble", "ring galaxy Hubble", "polar ring"],
+     ["polar ring"], ["Saturn", "Uranus", "Neptune", "nebula", "rings and arcs"]),
     ("Merging", ["Antennae Galaxies Hubble", "Arp 273", "interacting galaxies Hubble", "merging galaxies Hubble"],
      ["Antennae", "Arp 273", "interacting", "merging", "merger", "colliding"], []),
     ("Starburst", ["Hubble M82", "Messier 82 starburst galaxy Hubble", "M82 Cigar Galaxy", "starburst galaxy Hubble", "starburst galaxy"],
@@ -36,7 +36,7 @@ GALAXIES = [
      ["NGC 4214", "dwarf", "NGC 5474"], ["spheroidal", "illustration"]),
 ]
 # visible-light photos only: no X-ray, ultraviolet or infrared overlays, no multi-panel figures
-BAN_ALL = ["spitzer", "x-ray", "chandra", "nustar", "ultraviolet", "galex", "pulse", "panel", "montage", "collage"]
+BAN_ALL = ["spitzer", "wide-field infrared", "infrared survey", "x-ray", "chandra", "nustar", "ultraviolet", "galex", "pulse", "panel", "montage", "collage"]
 # how far to zoom into each picture's centre (small galaxies in wide fields)
 ZOOM = {"Lenticular": 2.2, "Irregular": 1.7, "Elliptical": 1.3, "Dwarf": 1.3}
 TITLE = "9 kinds of galaxy"
@@ -85,7 +85,18 @@ def _square(path, size, zoom=1.0):
     im = Image.open(path).convert("RGB")
     w, h = im.size
     s = int(min(w, h) / zoom)
-    im = im.crop(((w - s) // 2, (h - s) // 2, (w + s) // 2, (h + s) // 2))
+    cx, cy = w // 2, h // 2
+    if zoom > 1.0:   # centre on the galaxy: the brightest smooth glow, not single stars
+        small = im.convert("L").resize((200, max(1, int(200 * h / w))))
+        a = np.asarray(small.filter(ImageFilter.GaussianBlur(6)), np.float32)
+        a = np.clip(a - np.percentile(a, 90), 0, None)
+        if a.sum() > 0:
+            ys, xs = np.indices(a.shape)
+            cx = int((xs * a).sum() / a.sum() * w / a.shape[1])
+            cy = int((ys * a).sum() / a.sum() * h / a.shape[0])
+    x0 = min(max(cx - s // 2, 0), w - s)
+    y0 = min(max(cy - s // 2, 0), h - s)
+    im = im.crop((x0, y0, x0 + s, y0 + s))
     return im.resize((size, size), Image.LANCZOS)
 
 
