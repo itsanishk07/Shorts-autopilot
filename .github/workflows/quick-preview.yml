@@ -1,10 +1,9 @@
 name: Quick post samples
 # Renders quick-post samples (one image, circle + zoom, headline, music) as prereleases only.
-# Nothing is posted. Runs when this file or autopilot/quick.py changes on a claude/* branch.
+# Nothing is posted. Runs only by hand (Actions tab > Quick post samples > Run workflow), because
+# each run spends Claude credit: a branch push never starts it.
 on:
-  push:
-    branches: ["claude/**"]
-    paths: [".github/workflows/quick-preview.yml", "autopilot/quick.py", "autopilot/instagram.py"]
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
