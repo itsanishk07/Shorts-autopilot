@@ -163,7 +163,7 @@ quick_queue:
     hashtags: ["space", "moscow", "citylights", "earthfromspace", "iss", "nasa"]
 tonight_topics:
   # Dec 26 nightly run: Anish picked the tractor beam remake and warp drive math; topics are shared before making
-  utc_date: '2026-12-26'
+  utc_date: "2026-12-27"
   only: true
   topics: []
   notes: 'Use no film clips, logos, posters or ship designs copied from the films: our own ship designs, science pictures and free moving clips only.'
