@@ -141,7 +141,7 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
     # scripts written out in full in config (tonight_topics.scripts) are made word for word, first
     if not topic and str(tonight.get("utc_date")) == today():
         scripted = [writer.clean_idea(cfg, json.loads(json.dumps(x))) for x in (tonight.get("scripts") or [])]
-        scripted = [x for x in scripted if x]
+        scripted = [x for x in scripted if x and x["title"] not in state.get("used_topics", [])]   # made once only
         for x in scripted:
             x["owner_pick"], x["owner_script"] = True, True
         if scripted:
