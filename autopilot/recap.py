@@ -28,8 +28,7 @@ EVENTS = [
     {"date": "AUG 12", "label": "PERSEIDS UNDER A MOONLESS SKY", "q": ["Perseid meteor shower", "Perseid meteor"], "line": "a meteor streaking across a starry night sky"},
     {"date": "AUG 28", "label": "A DEEP RED LUNAR ECLIPSE", "q": ["total lunar eclipse", "lunar eclipse"], "line": "a red Moon during a lunar eclipse"},
     {"date": "AUG 30", "label": "THE ROMAN SPACE TELESCOPE LAUNCHES", "q": ["Roman Space Telescope", "Nancy Grace Roman Space Telescope"], "line": "the Nancy Grace Roman Space Telescope"},
-    {"date": "NOV 14", "label": "STARSHIP'S UPPER STAGE CAUGHT BY THE TOWER", "q": ["Starship Human Landing System", "Starship"], "line": "SpaceX Starship",
-     "ai": "a giant stainless steel rocket upper stage being caught in mid-air by two huge mechanical arms on a launch tower at dusk, flames and steam, dramatic, photorealistic"},
+    {"date": "NOV 14", "label": "STARSHIP'S UPPER STAGE CAUGHT BY THE TOWER", "q": ["Starship Human Landing System", "Starship"], "line": "SpaceX Starship"},
     {"date": "NOV 18", "label": "VOYAGER 1 IS ONE LIGHT-DAY FROM EARTH", "q": ["Voyager", "Voyager spacecraft illustration", "Voyager golden record", "Voyager 1 interstellar"], "line": "the Voyager spacecraft"},
     {"date": "DEC 7", "label": "ROMAN'S FIRST LOOK AT THE UNIVERSE", "q": ["Hubble deep field galaxies", "Webb deep field galaxies"], "line": "a deep field of many galaxies"},
 ]
@@ -244,22 +243,34 @@ def _label(img, date, text):
     return im.convert("RGB")
 
 
+HOLD = 5   # beats each event stays on screen, so its words can be read (about 2.4 s at 126 BPM)
+
+
+def _crop(im, k, z):
+    """One of a few framings of the same picture, so the picture can cut on every beat."""
+    cx, cy = [(0.5, 0.5), (0.35, 0.42), (0.65, 0.58), (0.5, 0.36), (0.42, 0.62)][k % 5]
+    w, h = W / z, H / z
+    x0 = min(max(cx * W - w / 2, 0), W - w)
+    y0 = min(max(cy * H - h / 2, 0), H - h)
+    return im.crop((int(x0), int(y0), int(x0 + w), int(y0 + h))).resize((W, H), Image.BILINEAR)
+
+
 def render(pics, beats, seconds, out_path, audio_path, fw=None):
+    """Timeline, in beats: the 2026 digits fill one piece per beat; one beat with the whole 2026;
+    the drop: each event holds HOLD beats with its date and words, the picture re-framed on every
+    beat; the finale: fireworks scale up to full screen with a white flash, then 2026."""
     mask, pieces = digit_pieces()
     n_pieces = len(pieces)
-    period = beats[1] - beats[0] if len(beats) > 1 else 0.5
-    step = 2 if period < 0.38 else 1           # very fast songs: change on every other beat
-    grid = beats[::step]
-    # timeline in beats: fill pieces, then one event per beat, then the finale
-    fill_end = min(n_pieces, max(8, len(grid) - len(pics) - 4))
-    ev_start = fill_end + 1                    # one beat of full "2026" before the drop
-    per = 2 if period < 0.6 else 1          # each event holds about one second
-    ev_end = ev_start + len(pics) * per
-    t_ev = grid[ev_start] if ev_start < len(grid) else seconds * 0.55
-    t_fin = grid[ev_end] if ev_end < len(grid) else seconds - 2.5
-    labelled = [_label(p["img"].resize((W, H)), p["date"], p["label"]) for p in pics]
-    small_frames = [np.asarray(p["img"]) for p in pics]
-    # pieces never overlap, so phase 1 keeps one canvas and only touches each piece's box
+    grid = beats
+    fill_end = n_pieces
+    ev_start = fill_end + 1
+    ev_end = ev_start + len(pics) * HOLD
+    t_ev, t_fin = grid[ev_start], grid[ev_end]
+    shade = np.zeros((H, W, 4), np.uint8)
+    shade[..., 3] = (np.clip((np.arange(H) - H * 0.58) / (H * 0.25), 0, 1) * 215)[:, None].astype(np.uint8)
+    shade = Image.fromarray(shade, "RGBA")
+    f1, f2 = quick._font(50), quick._font(70)
+    bigs = [p["img"].resize((int(W * 1.25), int(H * 1.25)), Image.LANCZOS).resize((W, H), Image.LANCZOS) for p in pics]
     canvas = (mask.astype(np.float32) / 255 * 0.10 * 255).astype(np.uint8)[..., None].repeat(3, axis=2)
     boxes = []
     for j, pm in enumerate(pieces):
@@ -272,16 +283,24 @@ def render(pics, beats, seconds, out_path, audio_path, fw=None):
         src = np.asarray(pics[j % len(pics)]["img"].resize((W, H)))[y0:y1, x0:x1].astype(np.float32)
         boxes.append((y0, y1, x0, x1, al, src))
     revealed = set()
+    title = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    td = ImageDraw.Draw(title)
+    ft = quick._font(64)
+    tt = "2026 IN SPACE"
+    td.text(((W - td.textlength(tt, font=ft)) / 2, 150), tt, font=ft, fill=(242, 196, 48, 255))  # above the digits
+    title = np.asarray(title)
+    ta = title[..., 3:4].astype(np.float32) / 255
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
            "-i", "-", "-i", audio_path, "-t", f"{seconds:.2f}", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out_path]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    cache = {}
     total = int(seconds * FPS)
     for k in range(total):
         t = k / FPS
         if t < t_ev:
             out = canvas.copy()
-            for j in range(min(fill_end, n_pieces)):
+            for j in range(fill_end):
                 if grid[j] > t or boxes[j] is None:
                     continue
                 y0, y1, x0, x1, al, src = boxes[j]
@@ -295,20 +314,29 @@ def render(pics, beats, seconds, out_path, audio_path, fw=None):
                     reg = out[y0:y1, x0:x1].astype(np.float32)
                     fill = src * (1 - flash) + 255 * flash
                     out[y0:y1, x0:x1] = (reg * (1 - al) + fill * al).astype(np.uint8)
-            if fill_end and t >= grid[fill_end - 1] + 0.2:   # whole 2026 glows once before the drop
+            if t >= grid[fill_end - 1] + 0.2:   # the whole 2026 glows once before the drop
                 pulse = max(0.0, 1 - (t - grid[fill_end - 1] - 0.2) / 0.4) * 0.3
                 if pulse > 0:
                     out = np.clip(out.astype(np.float32) + 255 * pulse * (mask[..., None] / 255), 0, 255).astype(np.uint8)
+            out = (out * (1 - ta) + title[..., :3] * ta).astype(np.uint8)
         elif t < t_fin:
-            i = (sum(1 for g in grid[ev_start:ev_end] if g <= t) - 1) // per
-            i = max(0, min(len(labelled) - 1, i))
-            since = t - grid[ev_start + i * per]
-            im = labelled[i]
-            zz = 1 + 0.03 * since
-            out = np.asarray(im.crop((int(W * (1 - 1 / zz) / 2), int(H * (1 - 1 / zz) / 2),
-                                      int(W - W * (1 - 1 / zz) / 2), int(H - H * (1 - 1 / zz) / 2))).resize((W, H)))
-            if since < 0.08:
-                out = np.clip(out.astype(np.float32) + 180 * (1 - since / 0.08), 0, 255).astype(np.uint8)
+            b = max(0, sum(1 for g in grid[ev_start:ev_end] if g <= t) - 1)
+            i, c = min(len(pics) - 1, b // HOLD), b % HOLD
+            key = (i, c)
+            if key not in cache:
+                cache.clear()
+                im = bigs[i] if c == 0 else _crop(pics[i]["img"].resize((W, H)), c, 1.18 + 0.06 * (c % 2))
+                im = im.convert("RGBA")
+                im.alpha_composite(shade)
+                d = ImageDraw.Draw(im)
+                d.text((60, H - 560), pics[i]["date"], font=f1, fill=(242, 196, 48, 255))
+                for n, ln in enumerate(quick._wrap(d, pics[i]["label"], f2, W - 120)):
+                    d.text((60, H - 485 + n * 80), ln, font=f2, fill=(255, 255, 255, 255))
+                cache[key] = np.asarray(im.convert("RGB"))
+            out = cache[key]
+            since = t - grid[ev_start + b]
+            if since < 0.07 and c == 0:   # a flash only when a new event starts
+                out = np.clip(out.astype(np.float32) + 170 * (1 - since / 0.07), 0, 255).astype(np.uint8)
         else:
             since = t - t_fin
             if fw is not None and len(fw):
@@ -317,36 +345,34 @@ def render(pics, beats, seconds, out_path, audio_path, fw=None):
                 bg = np.asarray(pics[-1]["img"].resize((W, H)))
             s = min(1.0, 0.35 + since / 0.6)
             sw, sh = int(W * s), int(H * s)
-            canvas = np.zeros((H, W, 3), np.uint8)
+            cv = np.zeros((H, W, 3), np.uint8)
             small = np.asarray(Image.fromarray(bg).resize((sw, sh), Image.BILINEAR))
-            canvas[(H - sh) // 2:(H - sh) // 2 + sh, (W - sw) // 2:(W - sw) // 2 + sw] = small
-            out = canvas
+            cv[(H - sh) // 2:(H - sh) // 2 + sh, (W - sw) // 2:(W - sw) // 2 + sw] = small
+            out = cv
             if s >= 1.0 and since < 0.75:
                 fl = max(0.0, 1 - (since - 0.6) / 0.15)
                 out = np.clip(out.astype(np.float32) + 255 * fl, 0, 255).astype(np.uint8)
             if since > 0.9:
                 im = Image.fromarray(out)
                 d = ImageDraw.Draw(im)
-                f = quick._font(150)
-                txt = "2026"
-                tw = d.textlength(txt, font=f)
-                d.text(((W - tw) / 2, H * 0.40), txt, font=f, fill=(255, 255, 255))
-                f2 = quick._font(48)
+                f = quick._font(170)
+                d.text(((W - d.textlength("2026", font=f)) / 2, H * 0.38), "2026", font=f, fill=(255, 255, 255))
+                f3 = quick._font(56)
                 sub = "WHAT A YEAR IN SPACE"
-                d.text(((W - d.textlength(sub, font=f2)) / 2, H * 0.40 + 180), sub, font=f2, fill=(242, 196, 48))
+                d.text(((W - d.textlength(sub, font=f3)) / 2, H * 0.38 + 200), sub, font=f3, fill=(242, 196, 48))
                 out = np.asarray(im)
         p.stdin.write(np.ascontiguousarray(out).tobytes())
     p.stdin.close()
     if p.wait() != 0:
         raise RuntimeError("ffmpeg failed")
-    return out_path
+    return out_path, {"drop": t_ev, "finale": t_fin}
 
 
 def build(cfg):
     from . import instagram
     work = os.path.abspath("out/recap")
     os.makedirs(work, exist_ok=True)
-    seconds = float(os.environ.get("RECAP_SECONDS") or 22)
+    seconds = None
     song = None
     aid = os.environ.get("RECAP_AUDIO_ID", "").strip()
     if aid:
@@ -357,33 +383,39 @@ def build(cfg):
             rr = http("GET", url, timeout=120)
             if rr.status_code == 200:
                 open(song, "wb").write(rr.content)
-                seconds = min(seconds, (r.json().get("duration_in_ms") or seconds * 1000) / 1000)
+                log("Song preview length:", r.json().get("duration_in_ms"), "ms")
             else:
                 song = None
     if song:
-        bpm, beats = detect_beats(song, seconds)
+        bpm, beats = detect_beats(song, 30.0)
     else:
         bpm = 124.0
-        beats = [0.4 + i * 60 / bpm for i in range(int(seconds * bpm / 60))]
+        beats = [0.4]
+    period = 60 / bpm
+    first = beats[0] % period
+    pics_n = len(EVENTS)
+    beats = [first + i * period for i in range(400)]   # one steady grid on the song's beat, as long as needed
     log(f"Recap: {seconds:.1f}s, {bpm:.1f} BPM, first beat {beats[0]:.2f}s, {len(beats)} beats")
     pics = fetch_pictures(cfg, work)
     if len(pics) < 5:
         raise RuntimeError(f"only {len(pics)} event pictures found")
+    n_beats = 16 + 1 + len(pics) * HOLD
+    seconds = beats[n_beats] + 4.2   # finale: fireworks, flash, then 2026 held long enough to read
     fw = fireworks_frames(work, 7.0, 210)
     own = os.path.join(work, "own.wav")
     latin_track(own, seconds, bpm=bpm if 90 <= bpm <= 140 else 128, offset=beats[0] % (60 / bpm))  # on the video's beat grid
     outs = {"youtube": os.path.join(work, "recap-2026.mp4")}
-    render(pics, beats, seconds, outs["youtube"], own, fw)
+    _, marks = render(pics, beats, seconds, outs["youtube"], own, fw)
     if song:   # owner's preview only: same video with the Instagram sound, never uploaded anywhere public
         outs["ig_preview"] = os.path.join(work, "recap-2026-instagram-sound-preview.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", outs["youtube"], "-i", song, "-map", "0:v", "-map", "1:a",
                         "-c:v", "copy", "-c:a", "aac", "-shortest", outs["ig_preview"]], check=True)
-    json.dump({"bpm": bpm, "beats": beats[:8], "events": [p["date"] + " " + p["label"] for p in pics]},
+    json.dump({"bpm": bpm, "seconds": seconds, "marks": marks, "beats": beats[:8], "events": [p["date"] + " " + p["label"] for p in pics]},
               open(os.path.join(work, "recap.json"), "w"), indent=1)
     outs["silent"] = os.path.join(work, "recap-2026-silent.mp4")   # for adding the trending sound by hand in an app
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", outs["youtube"], "-c:v", "copy", "-an", outs["silent"]], check=True)
     sheet = os.path.join(work, "recap-frames.jpg")
-    ts = [1.5, 4, 6.5, 9, 11, 13, 15.5, 18, 19.5, 21]
+    ts = [round(seconds * f, 2) for f in (0.06, 0.15, 0.23, 0.3, 0.4, 0.5, 0.62, 0.75, 0.88, 0.97)]
     tiles = []
     for i, t in enumerate(ts):
         fp = os.path.join(work, f"sheet{i}.jpg")
@@ -399,7 +431,7 @@ def build(cfg):
     if os.environ.get("GITHUB_TOKEN"):   # our own music only: safe to share by link
         from . import gh
         tag = f"recap-{os.environ.get('GITHUB_RUN_ID', 'local')}"
-        _, url = gh.create_release_with_asset(tag, "2026 recap sample (not posted)", "Sample for review. Our own music.", outs["youtube"])
+        _, url = gh.create_release_with_asset(tag, "2026 recap v2 (not posted)", "Slower words, cuts on the beat. Our own music.", outs["youtube"])
         log("RECAP SAMPLE:", url)
         if tiles:
             _, surl = gh.create_release_with_asset(tag + "-frames", "2026 recap frames", "Contact sheet.", sheet)
