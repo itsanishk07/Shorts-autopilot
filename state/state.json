@@ -11,7 +11,9 @@
     "Could a Desert Planet Really Have Breathable Air?",
     "What Real Physics Says About the Multiverse",
     "Would a Dune Stillsuit Really Keep You Alive?",
-    "The Moon Dust That Wore Through Apollo Suits"
+    "The Moon Dust That Wore Through Apollo Suits",
+    "Real Tractor Beams Exist. Why Can't They Tow Ships?",
+    "Avengers: Doomsday vs Real Multiverse Physics"
   ],
   "seen_comments": [
     "yt:UgzNthYXYM9ZxcMJjr94AaABAg",
@@ -76,7 +78,9 @@
   "recent_moods": [
     "dark",
     "tense",
-    "wonder"
+    "wonder",
+    "dark",
+    "tense"
   ],
   "recent_music": [
     {
@@ -90,6 +94,14 @@
     {
       "pulse": true,
       "bpm": 96
+    },
+    {
+      "pulse": false,
+      "bpm": 80
+    },
+    {
+      "pulse": true,
+      "bpm": 72
     }
   ]
 }
