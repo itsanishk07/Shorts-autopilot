@@ -397,7 +397,7 @@ def _pop(t, start, dur=0.28):
     return 0.6 + 0.4 * x + 0.15 * np.sin(np.pi * x)
 
 
-def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0, style="house"):
+def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0, style="house", top=False):
     src = Image.open(img_path).convert("RGB")
     sw, sh = src.size
     fx, fy = focus["x"] * sw, focus["y"] * sh
@@ -421,6 +421,8 @@ def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0, st
     shade = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     g = np.zeros((H, W, 4), np.uint8)
     ramp = np.clip((np.arange(H) - H * 0.52) / (H * 0.30), 0, 1) ** 1.3 * 215
+    if top:   # headline at the top when the detail sits low in the picture
+        ramp = np.clip((H * 0.46 - np.arange(H)) / (H * 0.30), 0, 1) ** 1.3 * 215
     g[..., 3] = ramp[:, None].astype(np.uint8)
     shade = Image.fromarray(g, "RGBA")
     d = ImageDraw.Draw(shade)
@@ -433,6 +435,8 @@ def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0, st
         lines = _wrap(d, headline, font, W - 110)
     lh = int(size * 1.04)
     y0 = H - 330 - lh * len(lines)
+    if top:
+        y0 = 170
     for i, ln in enumerate(lines):
         d.text((54, y0 + i * lh), ln, font=font, fill=(255, 255, 255, 255),
                stroke_width=0, spacing=0)
@@ -465,7 +469,9 @@ def render(img_path, focus, headline, out_path, workdir, seconds=9.0, seed=0, st
             if ipos is None:   # choose once: the free corner farthest from the circle, clear of the text
                 best = None
                 for ix in (40, W - 40 - inset_d):
-                    for iy in (200, int((200 + y0 - 40 - inset_d) / 2), y0 - 40 - inset_d):
+                    rows = ((200, int((200 + y0 - 40 - inset_d) / 2), y0 - 40 - inset_d) if not top else
+                            (y0 + lh * len(lines) + 40, int((y0 + lh * len(lines) + 40 + H - 330 - inset_d) / 2), H - 330 - inset_d))
+                    for iy in rows:
                         mx, my = ix + inset_d / 2, iy + inset_d / 2
                         gap = np.hypot(mx - cx, my - cy) - inset_d / 2 - cr * 1.25
                         if best is None or gap > best[0]:
@@ -521,11 +527,11 @@ def make(story, cfg, workdir, out_path, seed=0, style="house"):
         w, h = im.size
     if min(w, h) < MIN_SIDE:   # small originals look grainy once blown up to 1080x1920
         raise RuntimeError(f"picture too small ({w}x{h}); it would look grainy")
-    if pick["y"] > MAX_FOCUS_Y:   # the headline covers the lower part of the frame
+    if pick["y"] > MAX_FOCUS_Y and not story.get("headline_top"):   # the headline covers the lower part of the frame
         raise RuntimeError(f"the detail sits too low (y={pick['y']:.2f}) and would hide behind the headline")
     pick["cand"] = got
     log(f"Quick post: {pick['cand'].get('title')} focus=({pick['x']:.2f},{pick['y']:.2f}) r={pick['r']:.2f}")
-    render(img, pick, story["headline"], out_path, workdir, seed=seed, style=style)
+    render(img, pick, story["headline"], out_path, workdir, seed=seed, style=style, top=bool(story.get("headline_top")))
     return pick["cand"]
 
 
