@@ -1,5 +1,5 @@
 name: Make a replacement quick post
-# One-off: the 9:30 PM quick post Anish picked on Dec 26: Earth's aurora (NASA iss072e159172). Run 2: circle the top of the glow.
+# One-off: the 9:30 PM quick post Anish picked on Dec 26: Earth's aurora (NASA iss072e159172). Run 3: headline at the top, circle on the green glow.
 # Nothing is posted until the owner approves the issue.
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
           cap = " ".join(re.sub(r"<[^>]+>", " ", d.get("description", "")).split())[:700]
           print("NASA caption:", cap)
           story = {"nasa_id": "iss072e159172", "query": d.get("title", ""), "caption_src": cap,
-                   "detail": "the very top of the aurora, where the green glow turns faint red and fades into black space (the highest part of the glow, not the bright band near the ground)",
+                   "detail": "the bright green aurora band glowing just above Earth's horizon", "headline_top": True,
                    "headline": "This green glow is Earth's real force field at work: our magnetic shield catching the solar wind, seen from the space station.",
                    "title": "Earth's real force field, seen from space",
                    "description": "Astronauts on the International Space Station photographed this aurora in October 2024. The glow comes from solar wind particles steered by Earth's magnetic field into the upper atmosphere.",
