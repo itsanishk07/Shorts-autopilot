@@ -1,5 +1,6 @@
 """Free visuals: NASA Image and Video Library (public domain), Pexels, Pixabay."""
 import os
+import shutil
 import random
 import re
 import subprocess
@@ -419,6 +420,19 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
     for bi, beat in enumerate(beats):
         want = shots_per_beat[bi]
         got = []
+        for k, f in enumerate(beat.get("files") or []):   # our own clips/pictures kept in the repo (assets/)
+            if os.path.exists(f):
+                ext = os.path.splitext(f)[1].lower()
+                path = os.path.join(workdir, f"b{bi:02d}_own{k}{ext}")
+                shutil.copy(f, path)
+                got.append({"path": path, "kind": "video" if ext in (".mp4", ".mov", ".webm") else "image",
+                            "id": "own-" + os.path.basename(f), "credit": "Cosmic Pocket (own artwork)"})
+                log(f"Beat {bi + 1}: our own clip {f}")
+            else:
+                log("Own clip missing:", f)
+        if got:   # the owner's own visuals fill the line; no AI stand-ins of a different ship
+            result.append(got)
+            continue
         for k, vid in enumerate(beat.get("clips") or []):   # exact moving clips picked by hand (Pixabay ids)
             c = pixabay_by_id(vid)
             path = os.path.join(workdir, f"b{bi:02d}_clip{k}.mp4")

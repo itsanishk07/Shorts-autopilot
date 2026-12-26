@@ -157,22 +157,24 @@ tonight_topics:
         visual: ''
         backup: spaceship
         image_prompt: an original starship design of our own, not from any film or show, a sleek silver explorer starship towing a damaged smaller ship with a soft blue glowing beam, deep space, cinematic, no logos, no text
+        files:
+        - assets/ships/ship_tow.mp4
       - text: In Star Wars, a battle station reels in a fleeing freighter. Stargate's ships lock on too.
         kicker: STAR WARS · STARGATE
         real: false
         visual: ''
         backup: spaceship
         image_prompt: an original starship design of our own, not from any film or show, a huge dark angular battle station pulling a small battered cargo freighter toward its hangar with a pale beam, cinematic, no logos, no text
-        clips:
-        - 230432
+        files:
+        - assets/ships/muse_beam.mp4
       - text: So could we build one?
         kicker: COULD WE?
         real: false
         visual: ''
         backup: spaceship
         image_prompt: an original starship design of our own, not from any film or show, a futuristic research starship with a large beam emitter dish glowing at its bow, deep space, cinematic, no logos, no text
-        clips:
-        - 145735
+        files:
+        - assets/ships/ship_flyover.mp4
       - text: Real tractor beams exist. They just hold dust.
         kicker: THEY'RE REAL
         real: false
@@ -203,8 +205,8 @@ tonight_topics:
         visual: ''
         backup: spaceship
         image_prompt: an original starship design of our own, not from any film or show, a small freighter escaping into empty black space while a faint beam fades out behind it, cinematic, no logos, no text
-        clips:
-        - 180527
+        files:
+        - assets/ships/ship_escape.mp4
       - text: The one real tractor beam in space is gravity.
         kicker: GRAVITY
         real: true
@@ -219,13 +221,15 @@ tonight_topics:
         visual: ''
         backup: asteroid
         image_prompt: a small spacecraft hovering beside a large grey asteroid, a faint glowing line between them, cinematic, no text
+        files:
+        - assets/ships/muse_asteroid.mp4
       - text: Slow and gentle, but it works. Engage.
         kicker: ENGAGE
         real: false
         visual: ''
         backup: Earth
         image_prompt: an original starship design of our own, not from any film or show, a lone spacecraft gently steering an asteroid away while Earth glows in the distance, cinematic, no text
-      description: 'Star Trek, Star Wars and Stargate SG-1 all use tractor beams. Real ones exist but are tiny: Arthur Ashkin''s optical tweezers (Nobel Prize 2018) and acoustic tractor beams from the University of Bristol (2015). In space, the only real tractor beam is gravity, the idea behind NASA-studied gravity tractors for asteroid deflection (Lu and Love, 2005). The ships shown are our own designs, not from the films or shows.'
+      description: 'Star Trek, Star Wars and Stargate SG-1 all use tractor beams. Real ones exist but are tiny: Arthur Ashkin''s optical tweezers (Nobel Prize 2018) and acoustic tractor beams from the University of Bristol (2015). In space, the only real tractor beam is gravity, the idea behind NASA-studied gravity tractors for asteroid deflection (Lu and Love, 2005). The ship shown is our own design, not from any film or show.'
       hashtags:
       - startrek
       - starwars
