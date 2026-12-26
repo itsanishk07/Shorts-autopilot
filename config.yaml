@@ -162,107 +162,12 @@ quick_queue:
     description: "An Expedition 39 crew member on the International Space Station photographed Moscow's lights at night in 2014, with the Moon rising beyond Earth's edge."
     hashtags: ["space", "moscow", "citylights", "earthfromspace", "iss", "nasa"]
 tonight_topics:
-  # Dec 26 nightly run: Anish picked the tractor beam remake and warp drive math; topics are shared before making
+  # one-off rerun of the warp drive on Dec 26 (Anish's Muse grid picture added); dispatched from this branch
   utc_date: '2026-12-26'
   only: true
   topics: []
   notes: 'Use no film clips, logos, posters or ship designs copied from the films: our own ship designs, science pictures and free moving clips only.'
   scripts:
-  - title: Star Trek vs Star Wars vs Real Tractor Beams
-    format: sci-fi vs real science
-    hook_style: Movie tie-in
-    trend_reason: A viewer asked whether Star Trek and Star Wars tractor beams could be real.
-    beats:
-    - text: In Star Trek, starships tow each other with a glowing beam.
-      kicker: STAR TREK
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: an original starship design of our own, not from any film or show, a sleek silver explorer starship towing a damaged smaller ship with a soft blue glowing beam, deep space, cinematic, no logos, no text
-      files:
-      - assets/ships/ship_tow.mp4
-    - text: In Star Wars, a battle station reels in a fleeing freighter. Stargate's ships lock on too.
-      kicker: STAR WARS · STARGATE
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: an original starship design of our own, not from any film or show, a huge dark angular battle station pulling a small battered cargo freighter toward its hangar with a pale beam, cinematic, no logos, no text
-      files:
-      - assets/ships/muse_beam.mp4
-    - text: So could we build one?
-      kicker: COULD WE?
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: an original starship design of our own, not from any film or show, a futuristic research starship with a large beam emitter dish glowing at its bow, deep space, cinematic, no logos, no text
-      files:
-      - assets/ships/ship_flyover.mp4
-    - text: Real tractor beams exist. They just hold dust.
-      kicker: THEY'RE REAL
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: a single glowing speck of dust floating inside a thin beam of laser light in a dark lab, macro, cinematic, no text
-    - text: Light pushes. A one-watt laser shoves with three billionths of a newton.
-      kicker: LIGHT PUSHES
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: a thin green laser beam crossing a dark laboratory bench with optics, cinematic, no text
-    - text: Arthur Ashkin's optical tweezers won the 2018 Nobel Prize. They trap single cells.
-      kicker: NOBEL 2018
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: a glowing laser focus holding a single transparent cell under a microscope, scientific illustration, cinematic, no text
-    - text: Sound grips harder. Bristol scientists pulled beads through air with ultrasound in 2015.
-      kicker: SOUND BEAMS
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: a small white bead floating in mid air above a grid of tiny speakers, visible sound waves, lab, cinematic, no text
-    - text: But sound needs air. Space has none. No beam will grab a fleeing ship.
-      kicker: NOT IN SPACE
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: an original starship design of our own, not from any film or show, a small freighter escaping into empty black space while a faint beam fades out behind it, cinematic, no logos, no text
-      files:
-      - assets/ships/ship_escape.mp4
-    - text: The one real tractor beam in space is gravity.
-      kicker: GRAVITY
-      real: true
-      visual: asteroid Bennu OSIRIS-REx
-      backup: asteroid
-      image_prompt: an asteroid close up
-      clips:
-      - 159087
-    - text: 'NASA studied a gravity tractor: park a craft by an asteroid and let gravity tug it off course.'
-      kicker: GRAVITY TRACTOR
-      real: false
-      visual: ''
-      backup: asteroid
-      image_prompt: a small spacecraft hovering beside a large grey asteroid, a faint glowing line between them, cinematic, no text
-      files:
-      - assets/ships/muse_asteroid.mp4
-    - text: Slow and gentle, but it works. Engage.
-      kicker: ENGAGE
-      real: false
-      visual: ''
-      backup: Earth
-      image_prompt: an original starship design of our own, not from any film or show, a lone spacecraft gently steering an asteroid away while Earth glows in the distance, cinematic, no text
-    description: 'Star Trek, Star Wars and Stargate SG-1 all use tractor beams. Real ones exist but are tiny: Arthur Ashkin''s optical tweezers (Nobel Prize 2018) and acoustic tractor beams from the University of Bristol (2015). In space, the only real tractor beam is gravity, the idea behind NASA-studied gravity tractors for asteroid deflection (Lu and Love, 2005). The ship shown is our own design, not from any film or show.'
-    hashtags:
-    - startrek
-    - starwars
-    - stargate
-    - tractorbeam
-    - shorts
-    visual_source: nasa
-    sources:
-    - https://www.nobelprize.org/prizes/physics/2018/ashkin/facts/
-    - https://www.nature.com/articles/ncomms9661
-    - https://www.nature.com/articles/438177a
   - title: Warp Drive Is Real Math. Here's the Catch
     format: sci-fi vs real science
     hook_style: Movie tie-in
@@ -301,6 +206,8 @@ tonight_topics:
       visual: ''
       backup: spaceship
       image_prompt: a 3D grid of space pinched into a steep dip in front of a small ship and bulging up behind it, glowing blue and red lines, black background, cinematic, no text
+      files:
+      - assets/ships/muse_grid.mp4
     - text: The ship sits still in a calm bubble, surfing a wave of space itself.
       kicker: THE BUBBLE
       real: false
