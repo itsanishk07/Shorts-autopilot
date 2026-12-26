@@ -143,6 +143,7 @@ recap_post:
 tonight_topics:
   # the tractor beam remake for the Dec 26 nightly run (21:00 UTC); the multiverse remake was made on the 26th already
   utc_date: "2026-12-26"
+  only: true   # Anish wants to see topics before they are made: tonight makes only the tractor beam
   topics: []
   notes: "Use no film clips, logos, posters or ship designs copied from the films: our own ship designs, science pictures and free moving clips only."
   scripts:

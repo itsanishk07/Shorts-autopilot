@@ -93,6 +93,13 @@ def make_video(idea, cfg, work, name):
     return out_file, secs, [c for pool in per_beat for c in pool]
 
 
+def only_owner(cfg):
+    """tonight_topics.only: the owner wants to see topics before anything is made, so tonight's run
+    makes only the topics and scripts listed in config (no auto-picked videos, no quick post)."""
+    t = cfg.get("tonight_topics") or {}
+    return bool(t.get("only")) and str(t.get("utc_date")) == today() and not os.environ.get("GENERATE_TOPIC")
+
+
 def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
     """The Chief of Staff's daily run: Trend scout -> Writer -> Music scout -> Critic (one rewrite)
     -> best n scripts. Returns (ideas ready to produce, plan dict for the daily report)."""
@@ -117,7 +124,10 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
         log("Trend scout failed:", e)
         brief = {"summary": "", "opportunities": []}
     k = max(n, int(cfg.get("team", {}).get("ideas_to_write", n + 1)))
-    ideas = writer.pick_and_write(cfg, items, used, topic=topic, n=k, brief=brief, guidance=guidance)
+    if only_owner(cfg) and not tonight.get("topics"):
+        ideas = []   # the owner approves topics first: tonight makes only the scripts in config
+    else:
+        ideas = writer.pick_and_write(cfg, items, used, topic=topic, n=k, brief=brief, guidance=guidance)
     owner_n = 1 if topic else (len(tonight["topics"]) if (str(tonight.get("utc_date")) == today()
                                                            and tonight.get("topics")) else 0)
     for i, idea in enumerate(ideas):
@@ -322,6 +332,10 @@ def cmd_generate():
     gh.ensure_labels()
     n = int(cfg["content"].get("videos_per_day", 3))
     n = int(os.environ.get("GENERATE_COUNT") or n)
+    if only_owner(cfg):
+        t = cfg["tonight_topics"]
+        n = len(t.get("topics") or []) + len(t.get("scripts") or [])
+        log(f"Owner-approved topics only tonight: {n}")
     ideas, plan = run_team(cfg, state, n, topic=os.environ.get("GENERATE_TOPIC") or None,
                            owner=os.environ.get("REPO_OWNER"))
     items = plan["items"]
@@ -353,7 +367,7 @@ def cmd_generate():
             log(f"Idea {k} failed: {e}")
     # a manual run with a topic or a count is an extra batch: the nightly run already made the quick post
     if (int(cfg["content"].get("quick_posts_per_day", 0) or 0) > 0 and not os.environ.get("GENERATE_TOPIC")
-            and not os.environ.get("GENERATE_COUNT")):
+            and not os.environ.get("GENERATE_COUNT") and not only_owner(cfg)):
         try:
             from . import quick
             quick.daily(cfg, state, labels)
