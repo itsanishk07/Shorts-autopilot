@@ -36,10 +36,10 @@
   "images": 44
  },
  "2026-12-26": {
-  "calls": 71,
-  "input_tokens": 173822,
-  "output_tokens": 77636,
-  "usd": 0.8206,
+  "calls": 81,
+  "input_tokens": 192825,
+  "output_tokens": 84033,
+  "usd": 0.8983,
   "images": 32
  }
 }
