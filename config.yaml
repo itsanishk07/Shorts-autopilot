@@ -140,108 +140,209 @@ recap_post:
   video_url: "https://github.com/itsanishk07/Shorts-autopilot/releases/download/recap-51262614137-silent/recap-2026-silent.mp4"
   fallback_url: "https://github.com/itsanishk07/Shorts-autopilot/releases/download/recap-51262614137/recap-2026.mp4"
   caption: "2026 in space 🚀 Artemis II flew humans farther than ever, two eclipses, DART's asteroid push, Roman's first look, Voyager one light-day out. What a year. Which moment was your favourite? 👇\n\n#space #2026recap #yearinreview #artemis #nasa #astronomy #eclipse #voyager"
+# Quick posts the owner already picked, made one per night in this order (nasa_id = NASA image library id).
+# The nightly run makes the first one not made yet, even when tonight_topics.only is set.
+quick_queue:
+  - nasa_id: "iss069e018596"
+    title: "Two SpaceX Dragons parked at the space station"
+    detail: "the two white SpaceX Dragon capsules docked to the station"
+    headline: "Two SpaceX Dragons parked at the space station at once. Real docking in orbit, no movie magic needed."
+    description: "Astronauts on the International Space Station photographed two SpaceX Dragon spacecraft docked at the same time in June 2023. One carried crew, the other cargo."
+    hashtags: ["space", "spacex", "dragon", "iss", "nasa", "docking", "scifi"]
+  - nasa_id: "PIA21395"
+    title: "Jupiter's Great Red Spot, up close from Juno"
+    detail: "the Great Red Spot storm"
+    headline: "This storm on Jupiter is wider than Earth, and people have watched it rage for nearly 200 years."
+    description: "NASA's Juno spacecraft flew over Jupiter's Great Red Spot in July 2017. The storm is wider than our whole planet and has been observed since the 1800s."
+    hashtags: ["space", "jupiter", "greatredspot", "juno", "nasa", "planets"]
+  - nasa_id: "iss039e009160"
+    title: "Moscow at night, seen from the space station"
+    detail: "the glowing web of Moscow's city lights"
+    headline: "That glowing web is Moscow at night, seen from the space station as the Moon rises over Earth."
+    description: "An Expedition 39 crew member on the International Space Station photographed Moscow's lights at night in 2014, with the Moon rising beyond Earth's edge."
+    hashtags: ["space", "moscow", "citylights", "earthfromspace", "iss", "nasa"]
 tonight_topics:
-  # the tractor beam remake for the Dec 26 nightly run (21:00 UTC); the multiverse remake was made on the 26th already
-  utc_date: "2026-12-26"
-  only: true   # Anish wants to see topics before they are made: tonight makes only the tractor beam
+  # Dec 26 nightly run: Anish picked the tractor beam remake and warp drive math; topics are shared before making
+  utc_date: '2026-12-26'
+  only: true
   topics: []
-  notes: "Use no film clips, logos, posters or ship designs copied from the films: our own ship designs, science pictures and free moving clips only."
+  notes: 'Use no film clips, logos, posters or ship designs copied from the films: our own ship designs, science pictures and free moving clips only.'
   scripts:
-    - title: Star Trek vs Star Wars vs Real Tractor Beams
-      format: sci-fi vs real science
-      hook_style: Movie tie-in
-      trend_reason: A viewer asked whether Star Trek and Star Wars tractor beams could be real.
-      beats:
-      - text: In Star Trek, starships tow each other with a glowing beam.
-        kicker: STAR TREK
-        real: false
-        visual: ''
-        backup: spaceship
-        image_prompt: an original starship design of our own, not from any film or show, a sleek silver explorer starship towing a damaged smaller ship with a soft blue glowing beam, deep space, cinematic, no logos, no text
-        files:
-        - assets/ships/ship_tow.mp4
-      - text: In Star Wars, a battle station reels in a fleeing freighter. Stargate's ships lock on too.
-        kicker: STAR WARS · STARGATE
-        real: false
-        visual: ''
-        backup: spaceship
-        image_prompt: an original starship design of our own, not from any film or show, a huge dark angular battle station pulling a small battered cargo freighter toward its hangar with a pale beam, cinematic, no logos, no text
-        files:
-        - assets/ships/muse_beam.mp4
-      - text: So could we build one?
-        kicker: COULD WE?
-        real: false
-        visual: ''
-        backup: spaceship
-        image_prompt: an original starship design of our own, not from any film or show, a futuristic research starship with a large beam emitter dish glowing at its bow, deep space, cinematic, no logos, no text
-        files:
-        - assets/ships/ship_flyover.mp4
-      - text: Real tractor beams exist. They just hold dust.
-        kicker: THEY'RE REAL
-        real: false
-        visual: ''
-        backup: spaceship
-        image_prompt: a single glowing speck of dust floating inside a thin beam of laser light in a dark lab, macro, cinematic, no text
-      - text: Light pushes. A one-watt laser shoves with three billionths of a newton.
-        kicker: LIGHT PUSHES
-        real: false
-        visual: ''
-        backup: spaceship
-        image_prompt: a thin green laser beam crossing a dark laboratory bench with optics, cinematic, no text
-      - text: Arthur Ashkin's optical tweezers won the 2018 Nobel Prize. They trap single cells.
-        kicker: NOBEL 2018
-        real: false
-        visual: ''
-        backup: spaceship
-        image_prompt: a glowing laser focus holding a single transparent cell under a microscope, scientific illustration, cinematic, no text
-      - text: Sound grips harder. Bristol scientists pulled beads through air with ultrasound in 2015.
-        kicker: SOUND BEAMS
-        real: false
-        visual: ''
-        backup: spaceship
-        image_prompt: a small white bead floating in mid air above a grid of tiny speakers, visible sound waves, lab, cinematic, no text
-      - text: But sound needs air. Space has none. No beam will grab a fleeing ship.
-        kicker: NOT IN SPACE
-        real: false
-        visual: ''
-        backup: spaceship
-        image_prompt: an original starship design of our own, not from any film or show, a small freighter escaping into empty black space while a faint beam fades out behind it, cinematic, no logos, no text
-        files:
-        - assets/ships/ship_escape.mp4
-      - text: The one real tractor beam in space is gravity.
-        kicker: GRAVITY
-        real: true
-        visual: asteroid Bennu OSIRIS-REx
-        backup: asteroid
-        image_prompt: an asteroid close up
-        clips:
-        - 159087
-      - text: 'NASA studied a gravity tractor: park a craft by an asteroid and let gravity tug it off course.'
-        kicker: GRAVITY TRACTOR
-        real: false
-        visual: ''
-        backup: asteroid
-        image_prompt: a small spacecraft hovering beside a large grey asteroid, a faint glowing line between them, cinematic, no text
-        files:
-        - assets/ships/muse_asteroid.mp4
-      - text: Slow and gentle, but it works. Engage.
-        kicker: ENGAGE
-        real: false
-        visual: ''
-        backup: Earth
-        image_prompt: an original starship design of our own, not from any film or show, a lone spacecraft gently steering an asteroid away while Earth glows in the distance, cinematic, no text
-      description: 'Star Trek, Star Wars and Stargate SG-1 all use tractor beams. Real ones exist but are tiny: Arthur Ashkin''s optical tweezers (Nobel Prize 2018) and acoustic tractor beams from the University of Bristol (2015). In space, the only real tractor beam is gravity, the idea behind NASA-studied gravity tractors for asteroid deflection (Lu and Love, 2005). The ship shown is our own design, not from any film or show.'
-      hashtags:
-      - startrek
-      - starwars
-      - stargate
-      - tractorbeam
-      - shorts
-      visual_source: nasa
-      sources:
-      - https://www.nobelprize.org/prizes/physics/2018/ashkin/facts/
-      - https://www.nature.com/articles/ncomms9661
-      - https://www.nature.com/articles/438177a
+  - title: Star Trek vs Star Wars vs Real Tractor Beams
+    format: sci-fi vs real science
+    hook_style: Movie tie-in
+    trend_reason: A viewer asked whether Star Trek and Star Wars tractor beams could be real.
+    beats:
+    - text: In Star Trek, starships tow each other with a glowing beam.
+      kicker: STAR TREK
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: an original starship design of our own, not from any film or show, a sleek silver explorer starship towing a damaged smaller ship with a soft blue glowing beam, deep space, cinematic, no logos, no text
+      files:
+      - assets/ships/ship_tow.mp4
+    - text: In Star Wars, a battle station reels in a fleeing freighter. Stargate's ships lock on too.
+      kicker: STAR WARS · STARGATE
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: an original starship design of our own, not from any film or show, a huge dark angular battle station pulling a small battered cargo freighter toward its hangar with a pale beam, cinematic, no logos, no text
+      files:
+      - assets/ships/muse_beam.mp4
+    - text: So could we build one?
+      kicker: COULD WE?
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: an original starship design of our own, not from any film or show, a futuristic research starship with a large beam emitter dish glowing at its bow, deep space, cinematic, no logos, no text
+      files:
+      - assets/ships/ship_flyover.mp4
+    - text: Real tractor beams exist. They just hold dust.
+      kicker: THEY'RE REAL
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: a single glowing speck of dust floating inside a thin beam of laser light in a dark lab, macro, cinematic, no text
+    - text: Light pushes. A one-watt laser shoves with three billionths of a newton.
+      kicker: LIGHT PUSHES
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: a thin green laser beam crossing a dark laboratory bench with optics, cinematic, no text
+    - text: Arthur Ashkin's optical tweezers won the 2018 Nobel Prize. They trap single cells.
+      kicker: NOBEL 2018
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: a glowing laser focus holding a single transparent cell under a microscope, scientific illustration, cinematic, no text
+    - text: Sound grips harder. Bristol scientists pulled beads through air with ultrasound in 2015.
+      kicker: SOUND BEAMS
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: a small white bead floating in mid air above a grid of tiny speakers, visible sound waves, lab, cinematic, no text
+    - text: But sound needs air. Space has none. No beam will grab a fleeing ship.
+      kicker: NOT IN SPACE
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: an original starship design of our own, not from any film or show, a small freighter escaping into empty black space while a faint beam fades out behind it, cinematic, no logos, no text
+      files:
+      - assets/ships/ship_escape.mp4
+    - text: The one real tractor beam in space is gravity.
+      kicker: GRAVITY
+      real: true
+      visual: asteroid Bennu OSIRIS-REx
+      backup: asteroid
+      image_prompt: an asteroid close up
+      clips:
+      - 159087
+    - text: 'NASA studied a gravity tractor: park a craft by an asteroid and let gravity tug it off course.'
+      kicker: GRAVITY TRACTOR
+      real: false
+      visual: ''
+      backup: asteroid
+      image_prompt: a small spacecraft hovering beside a large grey asteroid, a faint glowing line between them, cinematic, no text
+      files:
+      - assets/ships/muse_asteroid.mp4
+    - text: Slow and gentle, but it works. Engage.
+      kicker: ENGAGE
+      real: false
+      visual: ''
+      backup: Earth
+      image_prompt: an original starship design of our own, not from any film or show, a lone spacecraft gently steering an asteroid away while Earth glows in the distance, cinematic, no text
+    description: 'Star Trek, Star Wars and Stargate SG-1 all use tractor beams. Real ones exist but are tiny: Arthur Ashkin''s optical tweezers (Nobel Prize 2018) and acoustic tractor beams from the University of Bristol (2015). In space, the only real tractor beam is gravity, the idea behind NASA-studied gravity tractors for asteroid deflection (Lu and Love, 2005). The ship shown is our own design, not from any film or show.'
+    hashtags:
+    - startrek
+    - starwars
+    - stargate
+    - tractorbeam
+    - shorts
+    visual_source: nasa
+    sources:
+    - https://www.nobelprize.org/prizes/physics/2018/ashkin/facts/
+    - https://www.nature.com/articles/ncomms9661
+    - https://www.nature.com/articles/438177a
+  - title: Warp Drive Is Real Math. Here's the Catch
+    format: sci-fi vs real science
+    hook_style: Movie tie-in
+    trend_reason: Anish picked this topic on Dec 26.
+    description: 'In 1994 physicist Miguel Alcubierre, inspired by Star Trek, published a warp drive that works inside Einstein''s general relativity: space shrinks ahead of a ship and stretches behind it. The catch is negative energy. Tiny amounts are real (the Casimir effect, measured in 1997), but a warp bubble would need vastly more. The ship shown is our own design.'
+    hashtags:
+    - startrek
+    - warpdrive
+    - physics
+    - space
+    - shorts
+    visual_source: nasa
+    sources:
+    - https://arxiv.org/abs/gr-qc/0009013
+    - https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.78.5
+    beats:
+    - text: Star Trek's warp drive looks like pure fantasy. But in 1994, a physicist wrote the real math for it.
+      kicker: WARP DRIVE
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: an original starship design of our own, not from any film or show, a white delta-wing starship inside a glowing warp bubble, blue streaks ahead, red behind, cinematic, no text
+      files:
+      - assets/ships/muse_warp.mp4
+    - text: 'Miguel Alcubierre was a Star Trek fan. His trick: don''t move the ship. Move space.'
+      kicker: ALCUBIERRE, 1994
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: a glowing blue grid of spacetime curving like fabric around a small white starship, deep space, cinematic, no text
+      files:
+      - assets/ships/muse_ring_leave.mp4
+    - text: Squeeze space in front of the ship, and stretch it out behind.
+      kicker: SQUEEZE · STRETCH
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: a 3D grid of space pinched into a steep dip in front of a small ship and bulging up behind it, glowing blue and red lines, black background, cinematic, no text
+    - text: The ship sits still in a calm bubble, surfing a wave of space itself.
+      kicker: THE BUBBLE
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: an original starship design of our own, not from any film or show, a white delta-wing starship gliding through space, engines glowing, cinematic, no text
+      files:
+      - assets/ships/ship_flyover.mp4
+    - text: Nothing inside the bubble outruns light, so Einstein's rules still hold.
+      kicker: EINSTEIN OK
+      real: true
+      visual: Andromeda galaxy
+      backup: galaxy
+      image_prompt: the Andromeda galaxy, real telescope photo
+    - text: 'The catch: the bubble needs negative energy. Something with less than nothing.'
+      kicker: THE CATCH
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: a glowing dark-violet energy core inside a ship's engine room, swirling inward like a reverse star, cinematic, no text
+      files:
+      - assets/ships/muse_reactor.mp4
+    - text: Negative energy is real, barely. Two metal plates in a vacuum get pushed together. It was measured in 1997.
+      kicker: CASIMIR EFFECT
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: two polished metal plates almost touching in a dark vacuum chamber, faint quantum ripples glowing between them, macro photo style, no text
+    - text: The first estimates needed more energy than the whole universe holds. Later tweaks cut that a lot. Still far out of reach.
+      kicker: THE BILL
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: a tiny starship next to a vast glowing galaxy cluster, showing enormous scale, cinematic, no text
+    - text: So warp drive isn't ruled out by physics. It's waiting on stuff we can't make yet.
+      kicker: NOT YET
+      real: false
+      visual: ''
+      backup: spaceship
+      image_prompt: an original starship design of our own, not from any film or show, a white delta-wing starship escaping into deep space, engine glowing, cinematic, no text
+      files:
+      - assets/ships/muse_ring_arrive.mp4
 owner_ideas:
   - "Musk's plan for a Moon city vs what the Moon allows (date every Musk claim)"
   - "Virgin Galactic's space plane and its feathering tail"
