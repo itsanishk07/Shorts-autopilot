@@ -162,8 +162,8 @@ quick_queue:
     description: "An Expedition 39 crew member on the International Space Station photographed Moscow's lights at night in 2014, with the Moon rising beyond Earth's edge."
     hashtags: ["space", "moscow", "citylights", "earthfromspace", "iss", "nasa"]
 tonight_topics:
-  # Dec 26 nightly run: Anish picked the tractor beam remake and warp drive math; topics are shared before making
-  utc_date: "2026-12-27"
+  # one-off rerun of the tractor beam after the 4 AM Dubai picture reset (Dec 27 UTC); warp drive was made on Dec 26
+  utc_date: '2026-12-27'
   only: true
   topics: []
   notes: 'Use no film clips, logos, posters or ship designs copied from the films: our own ship designs, science pictures and free moving clips only.'
@@ -263,86 +263,6 @@ tonight_topics:
     - https://www.nobelprize.org/prizes/physics/2018/ashkin/facts/
     - https://www.nature.com/articles/ncomms9661
     - https://www.nature.com/articles/438177a
-  - title: Warp Drive Is Real Math. Here's the Catch
-    format: sci-fi vs real science
-    hook_style: Movie tie-in
-    trend_reason: Anish picked this topic on Dec 26.
-    description: 'In 1994 physicist Miguel Alcubierre, inspired by Star Trek, published a warp drive that works inside Einstein''s general relativity: space shrinks ahead of a ship and stretches behind it. The catch is negative energy. Tiny amounts are real (the Casimir effect, measured in 1997), but a warp bubble would need vastly more. The ship shown is our own design.'
-    hashtags:
-    - startrek
-    - warpdrive
-    - physics
-    - space
-    - shorts
-    visual_source: nasa
-    sources:
-    - https://arxiv.org/abs/gr-qc/0009013
-    - https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.78.5
-    beats:
-    - text: Star Trek's warp drive looks like pure fantasy. But in 1994, a physicist wrote the real math for it.
-      kicker: WARP DRIVE
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: an original starship design of our own, not from any film or show, a white delta-wing starship inside a glowing warp bubble, blue streaks ahead, red behind, cinematic, no text
-      files:
-      - assets/ships/muse_warp.mp4
-    - text: 'Miguel Alcubierre was a Star Trek fan. His trick: don''t move the ship. Move space.'
-      kicker: ALCUBIERRE, 1994
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: a glowing blue grid of spacetime curving like fabric around a small white starship, deep space, cinematic, no text
-      files:
-      - assets/ships/muse_ring_leave.mp4
-    - text: Squeeze space in front of the ship, and stretch it out behind.
-      kicker: SQUEEZE · STRETCH
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: a 3D grid of space pinched into a steep dip in front of a small ship and bulging up behind it, glowing blue and red lines, black background, cinematic, no text
-    - text: The ship sits still in a calm bubble, surfing a wave of space itself.
-      kicker: THE BUBBLE
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: an original starship design of our own, not from any film or show, a white delta-wing starship gliding through space, engines glowing, cinematic, no text
-      files:
-      - assets/ships/ship_flyover.mp4
-    - text: Nothing inside the bubble outruns light, so Einstein's rules still hold.
-      kicker: EINSTEIN OK
-      real: true
-      visual: Andromeda galaxy
-      backup: galaxy
-      image_prompt: the Andromeda galaxy, real telescope photo
-    - text: 'The catch: the bubble needs negative energy. Something with less than nothing.'
-      kicker: THE CATCH
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: a glowing dark-violet energy core inside a ship's engine room, swirling inward like a reverse star, cinematic, no text
-      files:
-      - assets/ships/muse_reactor.mp4
-    - text: Negative energy is real, barely. Two metal plates in a vacuum get pushed together. It was measured in 1997.
-      kicker: CASIMIR EFFECT
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: two polished metal plates almost touching in a dark vacuum chamber, faint quantum ripples glowing between them, macro photo style, no text
-    - text: The first estimates needed more energy than the whole universe holds. Later tweaks cut that a lot. Still far out of reach.
-      kicker: THE BILL
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: a tiny starship next to a vast glowing galaxy cluster, showing enormous scale, cinematic, no text
-    - text: So warp drive isn't ruled out by physics. It's waiting on stuff we can't make yet.
-      kicker: NOT YET
-      real: false
-      visual: ''
-      backup: spaceship
-      image_prompt: an original starship design of our own, not from any film or show, a white delta-wing starship escaping into deep space, engine glowing, cinematic, no text
-      files:
-      - assets/ships/muse_ring_arrive.mp4
 owner_ideas:
   - "Musk's plan for a Moon city vs what the Moon allows (date every Musk claim)"
   - "Virgin Galactic's space plane and its feathering tail"
