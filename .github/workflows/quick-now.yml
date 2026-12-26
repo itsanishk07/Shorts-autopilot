@@ -1,0 +1,62 @@
+name: Make a replacement quick post
+# One-off: makes a quick post review issue with this branch's code and main's state (Pluto was rejected).
+# Nothing is posted until the owner approves the issue.
+on:
+  push:
+    branches: ["claude/quick-now-*"]
+    paths: [".github/workflows/quick-now.yml"]
+permissions:
+  contents: write
+  issues: write
+concurrency: { group: autopilot-state, cancel-in-progress: false }
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use main's latest state
+        run: git fetch -q origin main && git checkout origin/main -- state
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter
+      - run: pip install -r requirements.txt
+      - name: Make the quick post and open its review issue
+        run: |
+          python - <<'PY'
+          from autopilot.cli import load_config, load_state, save_state
+          from autopilot import quick, gh, llm
+          cfg, state = load_config(), load_state()
+          gh.ensure_labels()
+          try:
+              quick.daily(cfg, state, ["video", "pending-review"])
+          finally:
+              try:
+                  llm.save_usage()
+              except Exception as e:
+                  print("usage not saved:", e)
+          save_state(state)
+          PY
+        env:
+          QUICK_AVOID: "Pluto, Charon, night-side or long-exposure shots, Mars rovers, Saturn, galaxy types"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          REPO_OWNER: ${{ github.repository_owner }}
+      - name: Save state and spend
+        if: always()
+        run: |
+          git config user.name "autopilot-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp state/state.json /tmp/state.json
+          [ -f state/usage-run.json ] && cp state/usage-run.json /tmp/usage-run.json || true
+          git fetch -q origin main && git checkout -q -f origin/main
+          cp /tmp/state.json state/state.json
+          git add state
+          if ! git diff --cached --quiet; then
+            git commit -m "Quick post state"
+            git push origin HEAD:main
+          fi
+          if [ -f /tmp/usage-run.json ]; then mkdir -p state && cp /tmp/usage-run.json state/usage-run.json && python scripts/add_usage_to_main.py; fi
