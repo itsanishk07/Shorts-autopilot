@@ -89,6 +89,7 @@ def pick_and_locate(story, cfg, cands):
             "r": max(0.03, min(0.3, float(d.get("r", 0.1)))), "rest": [c for j, (c, _) in enumerate(keep) if j != i]}
 
 
+MAX_FOCUS_Y = 0.62   # detail must sit above the headline area
 MIN_SIDE = 1500   # shortest side, in pixels, of a usable quick-post picture
 MUSIC_STYLES = ["house", "synthwave", "trap", "cinematic", "breakbeat", "lofi", "piano"]
 # Instagram music genres, rotated so posts don't share a vibe (searched in its licensed library)
@@ -520,6 +521,8 @@ def make(story, cfg, workdir, out_path, seed=0, style="house"):
         w, h = im.size
     if min(w, h) < MIN_SIDE:   # small originals look grainy once blown up to 1080x1920
         raise RuntimeError(f"picture too small ({w}x{h}); it would look grainy")
+    if pick["y"] > MAX_FOCUS_Y:   # the headline covers the lower part of the frame
+        raise RuntimeError(f"the detail sits too low (y={pick['y']:.2f}) and would hide behind the headline")
     pick["cand"] = got
     log(f"Quick post: {pick['cand'].get('title')} focus=({pick['x']:.2f},{pick['y']:.2f}) r={pick['r']:.2f}")
     render(img, pick, story["headline"], out_path, workdir, seed=seed, style=style)
@@ -620,7 +623,11 @@ def search_nasa_full(query, n=5):
 
 def plan_story(cfg, state):
     name = cfg["channel"].get("name", "Cosmic Pocket")
-    used = ", ".join(state.get("used_quick", [])[-40:]) or "(none)"
+    # every subject the channel has covered, in both formats: quick posts and narrated videos
+    used = ("Quick posts: " + (" | ".join(state.get("used_quick", [])) or "(none)")
+            + ". Narrated videos: " + (" | ".join(state.get("used_topics", [])) or "(none)")
+            + ". Never repeat the subject of any of these (same mission, object, event or place), "
+              "even with a different picture or angle.")
     bank = cfg.get("owner_ideas") or []
     extra = ("The owner also likes these themes: " + " | ".join(bank[:8])) if bank else ""
     last = state.get("used_quick", [])[-2:]
@@ -693,14 +700,18 @@ def daily(cfg, state, labels):
     story = None
     style = pick_style(state)
     log(f"Our own music style: {style}")
-    for opt in plan_story(cfg, state):
-        log(f"Quick post option: {opt.get('nasa_id')} | {opt.get('headline')}")
-        try:
-            make(opt, cfg, work, out, seed=len(state.get("used_quick", [])) + random.randrange(1000), style=style)
-            story = opt
+    for attempt in range(3):   # up to 3 rounds of 3 options: the picture checks are strict
+        for opt in plan_story(cfg, state):
+            log(f"Quick post option: {opt.get('nasa_id')} | {opt.get('headline')}")
+            try:
+                make(opt, cfg, work, out, seed=len(state.get("used_quick", [])) + random.randrange(1000), style=style)
+                story = opt
+                break
+            except Exception as e:  # noqa: BLE001
+                log(f"Quick post option skipped: {e}")
+                state.setdefault("used_quick_ids", []).append(opt.get("nasa_id"))   # never offered again
+        if story:
             break
-        except Exception as e:  # noqa: BLE001
-            log(f"Quick post option skipped: {e}")
     if not story:
         raise RuntimeError("no quick-post option had a usable picture")
     import datetime as dt
