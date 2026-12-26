@@ -144,73 +144,95 @@ tonight_topics:
   # the tractor beam remake for the Dec 26 nightly run (21:00 UTC); the multiverse remake was made on the 26th already
   utc_date: "2026-12-26"
   topics: []
-  notes: "Use no film clips, logos, posters or ship designs copied from the films: science pictures and AI stills only."
+  notes: "Use no film clips, logos, posters or ship designs copied from the films: our own ship designs, science pictures and free moving clips only."
   scripts:
     - title: Star Trek vs Star Wars vs Real Tractor Beams
       format: sci-fi vs real science
       hook_style: Movie tie-in
       trend_reason: A viewer asked whether Star Trek and Star Wars tractor beams could be real.
       beats:
-      - text: The Enterprise tows ships with a beam. The Death Star reels in the Falcon. Could we?
-        kicker: STAR TREK VS STAR WARS
+      - text: In Star Trek, starships tow each other with a glowing beam.
+        kicker: STAR TREK
         real: false
         visual: ''
         backup: spaceship
-        image_prompt: a small battered freighter spaceship being pulled by a glowing blue beam toward a huge dark spherical space station, cinematic, original design, no logos, no text
+        image_prompt: an original starship design of our own, not from any film or show, a sleek silver explorer starship towing a damaged smaller ship with a soft blue glowing beam, deep space, cinematic, no logos, no text
+      - text: In Star Wars, a battle station reels in a fleeing freighter. Stargate's ships lock on too.
+        kicker: STAR WARS · STARGATE
+        real: false
+        visual: ''
+        backup: spaceship
+        image_prompt: an original starship design of our own, not from any film or show, a huge dark angular battle station pulling a small battered cargo freighter toward its hangar with a pale beam, cinematic, no logos, no text
+        clips:
+        - 230432
+      - text: So could we build one?
+        kicker: COULD WE?
+        real: false
+        visual: ''
+        backup: spaceship
+        image_prompt: an original starship design of our own, not from any film or show, a futuristic research starship with a large beam emitter dish glowing at its bow, deep space, cinematic, no logos, no text
+        clips:
+        - 145735
       - text: Real tractor beams exist. They just hold dust.
         kicker: THEY'RE REAL
         real: false
         visual: ''
-        backup: laser
+        backup: spaceship
         image_prompt: a single glowing speck of dust floating inside a thin beam of laser light in a dark lab, macro, cinematic, no text
       - text: Light pushes. A one-watt laser shoves with three billionths of a newton.
         kicker: LIGHT PUSHES
         real: false
         visual: ''
-        backup: laser
+        backup: spaceship
         image_prompt: a thin green laser beam crossing a dark laboratory bench with optics, cinematic, no text
       - text: Arthur Ashkin's optical tweezers won the 2018 Nobel Prize. They trap single cells.
         kicker: NOBEL 2018
         real: false
         visual: ''
-        backup: microscope
+        backup: spaceship
         image_prompt: a glowing laser focus holding a single transparent cell under a microscope, scientific illustration, cinematic, no text
       - text: Sound grips harder. Bristol scientists pulled beads through air with ultrasound in 2015.
         kicker: SOUND BEAMS
         real: false
         visual: ''
-        backup: ultrasound
+        backup: spaceship
         image_prompt: a small white bead floating in mid air above a grid of tiny speakers, visible sound waves, lab, cinematic, no text
-      - text: But sound needs air. Space has none. So no Death Star trick.
+      - text: But sound needs air. Space has none. No beam will grab a fleeing ship.
         kicker: NOT IN SPACE
         real: false
         visual: ''
-        backup: space station
-        image_prompt: a dark spherical space station silhouette in silent empty space, a faint beam fading out before reaching a small ship, cinematic, original design, no logos, no text
+        backup: spaceship
+        image_prompt: an original starship design of our own, not from any film or show, a small freighter escaping into empty black space while a faint beam fades out behind it, cinematic, no logos, no text
+        clips:
+        - 180527
       - text: The one real tractor beam in space is gravity.
         kicker: GRAVITY
         real: true
         visual: asteroid Bennu OSIRIS-REx
         backup: asteroid
         image_prompt: an asteroid close up
+        clips:
+        - 159087
       - text: 'NASA studied a gravity tractor: park a craft by an asteroid and let gravity tug it off course.'
         kicker: GRAVITY TRACTOR
         real: false
         visual: ''
         backup: asteroid
         image_prompt: a small spacecraft hovering beside a large grey asteroid, a faint glowing line between them, cinematic, no text
-      - text: Slow, gentle, and it works. Captain Kirk would be proud.
+      - text: Slow and gentle, but it works. Engage.
         kicker: ENGAGE
         real: false
         visual: ''
         backup: Earth
-        image_prompt: a lone spacecraft beside an asteroid with Earth glowing in the distance, cinematic, no text
-      description: 'Star Trek''s Enterprise and Star Wars'' Death Star both use tractor beams. Real ones exist but are tiny: Arthur Ashkin''s optical tweezers (Nobel Prize 2018) and acoustic tractor beams from the University of Bristol (2015). In space, the only real tractor beam is gravity, the idea behind NASA-studied gravity tractors for asteroid deflection (Lu and Love, 2005). No film clips or ship designs used.'
+        image_prompt: an original starship design of our own, not from any film or show, a lone spacecraft gently steering an asteroid away while Earth glows in the distance, cinematic, no text
+        clips:
+        - 236105
+      description: 'Star Trek, Star Wars and Stargate SG-1 all use tractor beams. Real ones exist but are tiny: Arthur Ashkin''s optical tweezers (Nobel Prize 2018) and acoustic tractor beams from the University of Bristol (2015). In space, the only real tractor beam is gravity, the idea behind NASA-studied gravity tractors for asteroid deflection (Lu and Love, 2005). The ships shown are our own designs, not from the films or shows.'
       hashtags:
       - startrek
       - starwars
+      - stargate
       - tractorbeam
-      - physics
       - shorts
       visual_source: nasa
       sources:
