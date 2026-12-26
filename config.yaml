@@ -293,6 +293,8 @@ tonight_topics:
       visual: ''
       backup: spaceship
       image_prompt: a glowing blue grid of spacetime curving like fabric around a small white starship, deep space, cinematic, no text
+      files:
+      - assets/ships/muse_ring_leave.mp4
     - text: Squeeze space in front of the ship, and stretch it out behind.
       kicker: SQUEEZE · STRETCH
       real: false
@@ -338,7 +340,7 @@ tonight_topics:
       backup: spaceship
       image_prompt: an original starship design of our own, not from any film or show, a white delta-wing starship escaping into deep space, engine glowing, cinematic, no text
       files:
-      - assets/ships/ship_escape.mp4
+      - assets/ships/muse_ring_arrive.mp4
 owner_ideas:
   - "Musk's plan for a Moon city vs what the Moon allows (date every Musk claim)"
   - "Virgin Galactic's space plane and its feathering tail"
