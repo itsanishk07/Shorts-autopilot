@@ -103,7 +103,7 @@ def only_owner(cfg):
     """tonight_topics.only: the owner wants to see topics before anything is made, so tonight's run
     makes only the topics and scripts listed in config (no auto-picked videos; a quick post only from quick_queue)."""
     t = cfg.get("tonight_topics") or {}
-    return bool(t.get("only")) and str(t.get("utc_date")) == today() and not os.environ.get("GENERATE_TOPIC")
+    return bool(t.get("only")) and not os.environ.get("GENERATE_TOPIC")   # stays on until the owner turns it off
 
 
 def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
@@ -130,7 +130,7 @@ def run_team(cfg, state, n, topic=None, owner=None, use_issue=True):
         log("Trend scout failed:", e)
         brief = {"summary": "", "opportunities": []}
     k = max(n, int(cfg.get("team", {}).get("ideas_to_write", n + 1)))
-    if only_owner(cfg) and not tonight.get("topics"):
+    if only_owner(cfg) and (not tonight.get("topics") or str(tonight.get("utc_date")) != today()):
         ideas = []   # the owner approves topics first: tonight makes only the scripts in config
     else:
         ideas = writer.pick_and_write(cfg, items, used, topic=topic, n=k, brief=brief, guidance=guidance)
@@ -340,7 +340,7 @@ def cmd_generate():
     n = int(os.environ.get("GENERATE_COUNT") or n)
     if only_owner(cfg):
         t = cfg["tonight_topics"]
-        n = len(t.get("topics") or []) + len(t.get("scripts") or [])
+        n = len(t.get("topics") or []) + len(t.get("scripts") or []) if str(t.get("utc_date")) == today() else 0
         log(f"Owner-approved topics only tonight: {n}")
     ideas, plan = run_team(cfg, state, n, topic=os.environ.get("GENERATE_TOPIC") or None,
                            owner=os.environ.get("REPO_OWNER"))
