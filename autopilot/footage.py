@@ -65,6 +65,24 @@ def pixabay(query, per_page=10):
     return out
 
 
+def pixabay_by_id(vid):
+    """One Pixabay video by its id (free licence, no attribution required; credited anyway)."""
+    key = os.environ.get("PIXABAY_API_KEY")
+    if not key:
+        return None
+    r = http("GET", "https://pixabay.com/api/videos/", params={"key": key, "id": int(vid)})
+    hits = r.json().get("hits", []) if r.status_code == 200 else []
+    if not hits:
+        log("Pixabay clip not found:", vid)
+        return None
+    h = hits[0]
+    vids = h.get("videos", {})
+    f = vids.get("large") if (vids.get("large") or {}).get("url") else vids.get("medium") or {}
+    return {"url": f.get("url"), "credit": f'Pixabay / {h.get("user", "")}', "kind": "video",
+            "duration": h.get("duration", 5), "id": f"pixabay-{h['id']}",
+            "thumb": f.get("thumbnail")} if f.get("url") else None
+
+
 STOP = {"the", "and", "with", "from", "into", "over", "view", "shot", "close", "closeup", "slow", "motion",
         "footage", "video", "image", "photo", "real", "of", "in", "on", "a", "an", "at", "to", "up"}
 
@@ -401,6 +419,14 @@ def find_for_beats(beats, shots_per_beat, workdir, fallback_query, order=("nasa"
     for bi, beat in enumerate(beats):
         want = shots_per_beat[bi]
         got = []
+        for k, vid in enumerate(beat.get("clips") or []):   # exact moving clips picked by hand (Pixabay ids)
+            c = pixabay_by_id(vid)
+            path = os.path.join(workdir, f"b{bi:02d}_clip{k}.mp4")
+            if c and c["id"] not in seen and _download(c, path):
+                seen.add(c["id"])
+                c["path"] = path
+                got.append(c)
+                log(f"Beat {bi + 1}: moving clip {c['id']}")
         if beat.get("real", True):
             limit = max(1, want - 1 if use_ai and beat.get("image_prompt") else want)
             cands = []

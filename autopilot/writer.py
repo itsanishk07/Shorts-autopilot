@@ -142,7 +142,8 @@ def _beats(idea):
                           "backup": str(b.get("backup") or "").strip(),
                           "image_prompt": str(b.get("image_prompt") or "").strip()[:400],
                           "real": b.get("real") not in (False, "false", "False", 0),
-                          "kicker": str(b.get("kicker") or "").strip()[:28]})
+                          "kicker": str(b.get("kicker") or "").strip()[:28],
+                          "clips": [int(x) for x in (b.get("clips") or []) if str(x).isdigit()][:2]})
     return beats
 
 
