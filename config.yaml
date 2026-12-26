@@ -321,6 +321,8 @@ tonight_topics:
       visual: ''
       backup: spaceship
       image_prompt: a glowing dark-violet energy core inside a ship's engine room, swirling inward like a reverse star, cinematic, no text
+      files:
+      - assets/ships/muse_reactor.mp4
     - text: Negative energy is real, barely. Two metal plates in a vacuum get pushed together. It was measured in 1997.
       kicker: CASIMIR EFFECT
       real: false
