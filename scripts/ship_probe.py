@@ -16,6 +16,8 @@ for q in Q:
                      "gsrsearch": f"{q} filetype:bitmap", "gsrlimit": 15, "prop": "imageinfo",
                      "iiprop": "url|size|extmetadata", "iiurlwidth": 1600})
     rows = []
+    if r.status_code != 200 or not r.text.startswith("{"):
+        print("Commons", q, r.status_code, r.text[:300]); out["commons: " + q] = []; continue
     for p in sorted(r.json().get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99)):
         i = (p.get("imageinfo") or [{}])[0]; m = i.get("extmetadata", {})
         rows.append({"title": p["title"], "lic": (m.get("LicenseShortName") or {}).get("value"),
