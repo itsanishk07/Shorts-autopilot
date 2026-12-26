@@ -102,7 +102,9 @@ def find_audio(query, avoid=()):
                                                       "search_query": query, "access_token": _tok()})
         tracks = (r.json().get("audio") or []) if r.status_code == 200 else []
         avoid = {str(a) for a in avoid}
-        ok = [t for t in tracks if (t.get("duration_in_ms") or 0) >= 15000]
+        silly = ("birthday", "lullaby", "nursery", "kids", "children", "christmas", "jingle", "xmas")
+        ok = [t for t in tracks if (t.get("duration_in_ms") or 0) >= 15000
+              and not any(w in (str(t.get("title", "")) + " " + str(t.get("display_artist", ""))).lower() for w in silly)]
         fresh = [t for t in ok if str(t.get("audio_id")) not in avoid][:6]
         import random
         return random.choice(fresh) if fresh else (ok[0] if ok else None)
