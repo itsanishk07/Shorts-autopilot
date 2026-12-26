@@ -225,8 +225,6 @@ tonight_topics:
         visual: ''
         backup: Earth
         image_prompt: an original starship design of our own, not from any film or show, a lone spacecraft gently steering an asteroid away while Earth glows in the distance, cinematic, no text
-        clips:
-        - 236105
       description: 'Star Trek, Star Wars and Stargate SG-1 all use tractor beams. Real ones exist but are tiny: Arthur Ashkin''s optical tweezers (Nobel Prize 2018) and acoustic tractor beams from the University of Bristol (2015). In space, the only real tractor beam is gravity, the idea behind NASA-studied gravity tractors for asteroid deflection (Lu and Love, 2005). The ships shown are our own designs, not from the films or shows.'
       hashtags:
       - startrek
