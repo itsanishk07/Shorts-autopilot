@@ -700,14 +700,18 @@ def daily(cfg, state, labels):
     story = None
     style = pick_style(state)
     log(f"Our own music style: {style}")
-    for opt in plan_story(cfg, state):
-        log(f"Quick post option: {opt.get('nasa_id')} | {opt.get('headline')}")
-        try:
-            make(opt, cfg, work, out, seed=len(state.get("used_quick", [])) + random.randrange(1000), style=style)
-            story = opt
+    for attempt in range(3):   # up to 3 rounds of 3 options: the picture checks are strict
+        for opt in plan_story(cfg, state):
+            log(f"Quick post option: {opt.get('nasa_id')} | {opt.get('headline')}")
+            try:
+                make(opt, cfg, work, out, seed=len(state.get("used_quick", [])) + random.randrange(1000), style=style)
+                story = opt
+                break
+            except Exception as e:  # noqa: BLE001
+                log(f"Quick post option skipped: {e}")
+                state.setdefault("used_quick_ids", []).append(opt.get("nasa_id"))   # never offered again
+        if story:
             break
-        except Exception as e:  # noqa: BLE001
-            log(f"Quick post option skipped: {e}")
     if not story:
         raise RuntimeError("no quick-post option had a usable picture")
     import datetime as dt
