@@ -93,9 +93,15 @@ def make_video(idea, cfg, work, name):
     return out_file, secs, [c for pool in per_beat for c in pool]
 
 
+def quick_left(cfg, state):
+    """True while config quick_queue still holds an owner-picked quick post that hasn't been made."""
+    done = set(state.get("used_quick_ids", []))
+    return any(q.get("nasa_id") not in done for q in cfg.get("quick_queue") or [])
+
+
 def only_owner(cfg):
     """tonight_topics.only: the owner wants to see topics before anything is made, so tonight's run
-    makes only the topics and scripts listed in config (no auto-picked videos, no quick post)."""
+    makes only the topics and scripts listed in config (no auto-picked videos; a quick post only from quick_queue)."""
     t = cfg.get("tonight_topics") or {}
     return bool(t.get("only")) and str(t.get("utc_date")) == today() and not os.environ.get("GENERATE_TOPIC")
 
@@ -367,7 +373,7 @@ def cmd_generate():
             log(f"Idea {k} failed: {e}")
     # a manual run with a topic or a count is an extra batch: the nightly run already made the quick post
     if (int(cfg["content"].get("quick_posts_per_day", 0) or 0) > 0 and not os.environ.get("GENERATE_TOPIC")
-            and not os.environ.get("GENERATE_COUNT") and not only_owner(cfg)):
+            and not os.environ.get("GENERATE_COUNT") and (not only_owner(cfg) or quick_left(cfg, state))):
         try:
             from . import quick
             quick.daily(cfg, state, labels)

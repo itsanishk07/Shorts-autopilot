@@ -140,6 +140,27 @@ recap_post:
   video_url: "https://github.com/itsanishk07/Shorts-autopilot/releases/download/recap-51262614137-silent/recap-2026-silent.mp4"
   fallback_url: "https://github.com/itsanishk07/Shorts-autopilot/releases/download/recap-51262614137/recap-2026.mp4"
   caption: "2026 in space 🚀 Artemis II flew humans farther than ever, two eclipses, DART's asteroid push, Roman's first look, Voyager one light-day out. What a year. Which moment was your favourite? 👇\n\n#space #2026recap #yearinreview #artemis #nasa #astronomy #eclipse #voyager"
+# Quick posts the owner already picked, made one per night in this order (nasa_id = NASA image library id).
+# The nightly run makes the first one not made yet, even when tonight_topics.only is set.
+quick_queue:
+  - nasa_id: "iss069e018596"
+    title: "Two SpaceX Dragons parked at the space station"
+    detail: "the two white SpaceX Dragon capsules docked to the station"
+    headline: "Two SpaceX Dragons parked at the space station at once. Real docking in orbit, no movie magic needed."
+    description: "Astronauts on the International Space Station photographed two SpaceX Dragon spacecraft docked at the same time in June 2023. One carried crew, the other cargo."
+    hashtags: ["space", "spacex", "dragon", "iss", "nasa", "docking", "scifi"]
+  - nasa_id: "PIA21395"
+    title: "Jupiter's Great Red Spot, up close from Juno"
+    detail: "the Great Red Spot storm"
+    headline: "This storm on Jupiter is wider than Earth, and people have watched it rage for nearly 200 years."
+    description: "NASA's Juno spacecraft flew over Jupiter's Great Red Spot in July 2017. The storm is wider than our whole planet and has been observed since the 1800s."
+    hashtags: ["space", "jupiter", "greatredspot", "juno", "nasa", "planets"]
+  - nasa_id: "iss039e009160"
+    title: "Moscow at night, seen from the space station"
+    detail: "the glowing web of Moscow's city lights"
+    headline: "That glowing web is Moscow at night, seen from the space station as the Moon rises over Earth."
+    description: "An Expedition 39 crew member on the International Space Station photographed Moscow's lights at night in 2014, with the Moon rising beyond Earth's edge."
+    hashtags: ["space", "moscow", "citylights", "earthfromspace", "iss", "nasa"]
 tonight_topics:
   # the tractor beam remake for the Dec 26 nightly run (21:00 UTC); the multiverse remake was made on the 26th already
   utc_date: "2026-12-26"

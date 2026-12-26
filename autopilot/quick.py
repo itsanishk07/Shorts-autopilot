@@ -621,7 +621,33 @@ def search_nasa_full(query, n=5):
     return out
 
 
+def queued_story(cfg, state):
+    """The next quick post the owner already picked (config quick_queue), with NASA's own caption, or None."""
+    done = set(state.get("used_quick_ids", []))
+    for q in cfg.get("quick_queue") or []:
+        if q.get("nasa_id") in done:
+            continue
+        story = dict(q)
+        try:
+            r = http("GET", "https://images-api.nasa.gov/search", params={"nasa_id": q["nasa_id"]}, timeout=30)
+            d = r.json()["collection"]["items"][0]["data"][0]
+            story["query"] = d.get("title", "")
+            story["caption_src"] = " ".join(re.sub(r"<[^>]+>", " ", d.get("description", "") or "").split())[:700]
+        except Exception as e:  # noqa: BLE001
+            log("NASA caption not found for", q["nasa_id"], e)
+        story.setdefault("score", 8)
+        story.setdefault("why", "The owner picked this topic")
+        log("Owner's queued quick post:", q["nasa_id"], "|", q.get("headline"))
+        return story
+    return None
+
+
 def plan_story(cfg, state):
+    queued = queued_story(cfg, state)
+    if queued:
+        return [queued]
+    if (cfg.get("tonight_topics") or {}).get("only"):   # the owner sees topics first: never pick one on our own
+        raise RuntimeError("no owner-picked quick post is left in quick_queue")
     name = cfg["channel"].get("name", "Cosmic Pocket")
     # every subject the channel has covered, in both formats: quick posts and narrated videos
     used = ("Quick posts: " + (" | ".join(state.get("used_quick", [])) or "(none)")
