@@ -3,6 +3,8 @@ on:
   push:
     branches: ["claude/ship-probe-*"]
     paths: [".github/workflows/ship-probe.yml", "scripts/ship_probe.py"]
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -16,3 +18,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
       - uses: actions/upload-artifact@v4
         with: {name: probe, path: probe.json}
+      - name: Commit previews
+        run: |
+          git config user.name "autopilot-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe && git commit -qm "probe previews" && git push origin HEAD:${GITHUB_REF_NAME} || true
