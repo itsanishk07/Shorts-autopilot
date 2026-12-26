@@ -395,7 +395,7 @@ def build(cfg):
     first = beats[0] % period
     pics_n = len(EVENTS)
     beats = [first + i * period for i in range(400)]   # one steady grid on the song's beat, as long as needed
-    log(f"Recap: {seconds:.1f}s, {bpm:.1f} BPM, first beat {beats[0]:.2f}s, {len(beats)} beats")
+    log(f"Recap: {bpm:.1f} BPM, first beat {beats[0]:.2f}s")
     pics = fetch_pictures(cfg, work)
     if len(pics) < 5:
         raise RuntimeError(f"only {len(pics)} event pictures found")
