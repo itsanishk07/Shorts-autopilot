@@ -141,94 +141,82 @@ recap_post:
   fallback_url: "https://github.com/itsanishk07/Shorts-autopilot/releases/download/recap-51262614137/recap-2026.mp4"
   caption: "2026 in space 🚀 Artemis II flew humans farther than ever, two eclipses, DART's asteroid push, Roman's first look, Voyager one light-day out. What a year. Which moment was your favourite? 👇\n\n#space #2026recap #yearinreview #artemis #nasa #astronomy #eclipse #voyager"
 tonight_topics:
-  # made in a separate run started just after 00:00 UTC on Dec 26 (4:00 AM Dubai), when the free AI-picture
-  # allowance resets; the 1 AM Dubai nightly run on Dec 25 UTC leaves them alone.
+  # the tractor beam remake for the Dec 26 nightly run (21:00 UTC); the multiverse remake was made on the 26th already
   utc_date: "2026-12-26"
-  topics:
-    - "Could a tractor beam really work? From the Enterprise towing ships to the Death Star pulling in the Millennium Falcon, versus real acoustic and optical tractor beams in labs"
-  notes: "The owner's idea came from a viewer comment (Star Trek and Star Wars). Use no film clips, logos, posters or ship designs copied from the films: science pictures and AI stills only."
-  # the multiverse remake, written out in full after the owner said the first version had no Doomsday angle and
-  # pictures unrelated to the lines; it is made word for word, one picture per line
+  topics: []
+  notes: "Use no film clips, logos, posters or ship designs copied from the films: science pictures and AI stills only."
   scripts:
-    - title: 'Avengers: Doomsday vs Real Multiverse Physics'
+    - title: Star Trek vs Star Wars vs Real Tractor Beams
       format: sci-fi vs real science
       hook_style: Movie tie-in
-      trend_reason: 'Avengers: Doomsday, Marvel''s multiverse film, opened Dec 18, 2026 and passed $1 billion worldwide in six days (Variety).'
+      trend_reason: A viewer asked whether Star Trek and Star Wars tractor beams could be real.
       beats:
-      - text: 'Avengers: Doomsday is a billion-dollar bet on Marvel''s multiverse, where universes collide.'
-        kicker: 'AVENGERS: DOOMSDAY'
+      - text: The Enterprise tows ships with a beam. The Death Star reels in the Falcon. Could we?
+        kicker: STAR TREK VS STAR WARS
         real: false
         visual: ''
-        backup: galaxies
-        image_prompt: a dark cinema screen splitting into dozens of glowing mirrored universes, audience silhouettes in the foreground, cinematic, no logos, no text
-      - text: Marvel calls those collisions incursions. Physics has two real multiverse theories.
-        kicker: MARVEL VS PHYSICS
+        backup: spaceship
+        image_prompt: a small battered freighter spaceship being pulled by a glowing blue beam toward a huge dark spherical space station, cinematic, original design, no logos, no text
+      - text: Real tractor beams exist. They just hold dust.
+        kicker: THEY'RE REAL
         real: false
         visual: ''
-        backup: galaxies
-        image_prompt: two glowing universes drifting toward each other in deep space, their edges about to touch with crackling light, cinematic sci-fi, no text
-      - text: 'Theory one: many worlds. Hugh Everett, 1957. Every quantum choice splits reality.'
-        kicker: MANY WORLDS, 1957
+        backup: laser
+        image_prompt: a single glowing speck of dust floating inside a thin beam of laser light in a dark lab, macro, cinematic, no text
+      - text: Light pushes. A one-watt laser shoves with three billionths of a newton.
+        kicker: LIGHT PUSHES
         real: false
         visual: ''
-        backup: quantum
-        image_prompt: a single beam of light in space splitting again and again into branching glowing paths like a tree of timelines, cinematic, no text
-      - text: 'Like Marvel''s variants: somewhere, another you made the other call.'
-        kicker: REAL-LIFE VARIANTS?
+        backup: laser
+        image_prompt: a thin green laser beam crossing a dark laboratory bench with optics, cinematic, no text
+      - text: Arthur Ashkin's optical tweezers won the 2018 Nobel Prize. They trap single cells.
+        kicker: NOBEL 2018
         real: false
         visual: ''
-        backup: mirror
-        image_prompt: a person seen from behind at a fork in a neon city street, a mirror-image copy of them walking down the other street, night, cinematic, no text
-      - text: But those worlds never touch. No portals, no team-ups.
-        kicker: NO CROSSOVERS
+        backup: microscope
+        image_prompt: a glowing laser focus holding a single transparent cell under a microscope, scientific illustration, cinematic, no text
+      - text: Sound grips harder. Bristol scientists pulled beads through air with ultrasound in 2015.
+        kicker: SOUND BEAMS
         real: false
         visual: ''
-        backup: mirror
-        image_prompt: two identical glowing cities floating side by side in space, separated by a dark gap that nothing crosses, cinematic, no text
-      - text: 'Theory two: bubble universes. Inflation may keep blowing new ones, like foam.'
-        kicker: BUBBLE UNIVERSES
+        backup: ultrasound
+        image_prompt: a small white bead floating in mid air above a grid of tiny speakers, visible sound waves, lab, cinematic, no text
+      - text: But sound needs air. Space has none. So no Death Star trick.
+        kicker: NOT IN SPACE
         real: false
         visual: ''
-        backup: galaxies
-        image_prompt: countless translucent soap-bubble universes floating in black space, each bubble holding its own galaxies and stars, cinematic, no text
-      - text: 'This is ours: Webb''s deep field, thousands of galaxies in a speck of sky.'
-        kicker: OUR BUBBLE
+        backup: space station
+        image_prompt: a dark spherical space station silhouette in silent empty space, a faint beam fading out before reaching a small ship, cinematic, original design, no logos, no text
+      - text: The one real tractor beam in space is gravity.
+        kicker: GRAVITY
         real: true
-        visual: Webb First Deep Field SMACS 0723
-        backup: Webb deep field galaxies
-        image_prompt: a deep field of thousands of galaxies, telescope image
-      - text: 'And here''s the twist: bubbles can collide, a real-life incursion.'
-        kicker: A REAL INCURSION
+        visual: asteroid Bennu OSIRIS-REx
+        backup: asteroid
+        image_prompt: an asteroid close up
+      - text: 'NASA studied a gravity tractor: park a craft by an asteroid and let gravity tug it off course.'
+        kicker: GRAVITY TRACTOR
         real: false
         visual: ''
-        backup: galaxies
-        image_prompt: two giant translucent bubble universes colliding in space, a bright ring of light where their walls meet, cinematic, no text
-      - text: A hit would bruise the oldest light. Scientists looked. Nothing yet.
-        kicker: COSMIC BRUISES
-        real: true
-        visual: Planck cosmic microwave background
-        backup: cosmic microwave background
-        image_prompt: an oval all-sky map of the cosmic microwave background in mottled blue and orange
-      - text: 'So Doomsday''s multiverse gets one thing right: universes might collide. Just no portals.'
-        kicker: DOOMSDAY VS REALITY
+        backup: asteroid
+        image_prompt: a small spacecraft hovering beside a large grey asteroid, a faint glowing line between them, cinematic, no text
+      - text: Slow, gentle, and it works. Captain Kirk would be proud.
+        kicker: ENGAGE
         real: false
         visual: ''
         backup: Earth
-        image_prompt: planet Earth reflected again and again in an endless row of mirrors stretching into space, a faint crack of light across them, cinematic, no text
-      description: 'Marvel''s multiverse, the setting of Avengers: Doomsday, has universes colliding (incursions). Real physics has two multiverse ideas: Hugh Everett''s many worlds (1957), whose branches never interact, and bubble universes from eternal inflation, which could in principle collide and leave marks in the cosmic microwave background. Searches of Planck and WMAP data have found none so far. Spoiler-free.'
+        image_prompt: a lone spacecraft beside an asteroid with Earth glowing in the distance, cinematic, no text
+      description: 'Star Trek''s Enterprise and Star Wars'' Death Star both use tractor beams. Real ones exist but are tiny: Arthur Ashkin''s optical tweezers (Nobel Prize 2018) and acoustic tractor beams from the University of Bristol (2015). In space, the only real tractor beam is gravity, the idea behind NASA-studied gravity tractors for asteroid deflection (Lu and Love, 2005). No film clips or ship designs used.'
       hashtags:
-      - avengersdoomsday
-      - multiverse
-      - marvel
+      - startrek
+      - starwars
+      - tractorbeam
       - physics
       - shorts
       visual_source: nasa
       sources:
-      - https://variety.com/2026/film/box-office/avengers-doomsday-1-billion-six-days-tying-spider-man-brand-new-day-record-1236981384/
-      - https://plato.stanford.edu/entries/qm-everett/
-      - https://science.nasa.gov/mission/webb/early-highlights/
-      - https://arxiv.org/abs/1012.1995
-      - https://www.marvel.com/movies/avengers-doomsday
+      - https://www.nobelprize.org/prizes/physics/2018/ashkin/facts/
+      - https://www.nature.com/articles/ncomms9661
+      - https://www.nature.com/articles/438177a
 owner_ideas:
   - "Musk's plan for a Moon city vs what the Moon allows (date every Musk claim)"
   - "Virgin Galactic's space plane and its feathering tail"
