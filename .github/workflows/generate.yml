@@ -1,7 +1,7 @@
 name: 1. Daily trends + make videos
 on:
   schedule:
-    - cron: "0 21 * * *"       # 21:00 UTC = 1:00 AM Dubai. Videos are on the Growth desk by about 2:30 AM, approve by 4:15 AM.
+    - cron: "0 16 * * *"       # 16:00 UTC = 8:00 PM Dubai (GitHub starts it up to an hour late). Videos are ready for review the evening before the 4:30 AM slot.
   workflow_dispatch:
     inputs:
       topic: { description: "Optional: make the first video about this topic", required: false, default: "" }

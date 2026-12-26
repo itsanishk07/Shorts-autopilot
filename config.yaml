@@ -134,7 +134,7 @@ comments:
 # One special Instagram-only post (workflow "Special post", Sunday Dec 27, about 6:30 PM Dubai).
 # Instagram plays the owner's chosen trending sound; Anish posts YouTube/Facebook by hand.
 recap_post:
-  date: "2026-12-27"
+  date: "off"   # 2026-12-26: Anish posts the recap on Instagram himself, adding the song in the app
   title: "2026 in space recap"
   audio_id: "30658351720421164"
   video_url: "https://github.com/itsanishk07/Shorts-autopilot/releases/download/recap-51262614137-silent/recap-2026-silent.mp4"
