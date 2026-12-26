@@ -70,7 +70,8 @@ def pick_and_locate(story, cfg, cands):
         "so the best picture is a wide, striking, real photo (no charts, text, logos, artist "
         "diagrams, people) where that detail is clearly visible but takes up only a small part of "
         "the frame (radius about 0.05 to 0.15 of the width). Reject collages, side-by-side panels, "
-        "pictures with text labels, captions, borders or watermarks, and blurry or dull shots: if "
+        "pictures with text labels, captions, borders or watermarks, and blurry, grainy, noisy, "
+        "low-resolution or dull shots (long-exposure night-side frames usually look grainy): if "
         "no image passes, return pick -1. Otherwise give the centre "
         "of that detail as fractions of the image width (x) and height (y), and a radius r as a "
         "fraction of the image width that just encloses it. "
@@ -88,6 +89,7 @@ def pick_and_locate(story, cfg, cands):
             "r": max(0.03, min(0.3, float(d.get("r", 0.1)))), "rest": [c for j, (c, _) in enumerate(keep) if j != i]}
 
 
+MIN_SIDE = 1500   # shortest side, in pixels, of a usable quick-post picture
 MUSIC_STYLES = ["house", "synthwave", "trap", "cinematic", "breakbeat", "lofi", "piano"]
 # Instagram music genres, rotated so posts don't share a vibe (searched in its licensed library)
 IG_GENRES = ["lofi chill", "acoustic guitar", "jazz", "piano", "orchestral epic", "indie rock",
@@ -513,6 +515,11 @@ def make(story, cfg, workdir, out_path, seed=0, style="house"):
         pick["x"], pick["y"], pick["r"] = 0.5, 0.45, 0.12   # focus was for the first pick only
     if not got:
         raise RuntimeError("download failed")
+    from PIL import Image
+    with Image.open(img) as im:
+        w, h = im.size
+    if min(w, h) < MIN_SIDE:   # small originals look grainy once blown up to 1080x1920
+        raise RuntimeError(f"picture too small ({w}x{h}); it would look grainy")
     pick["cand"] = got
     log(f"Quick post: {pick['cand'].get('title')} focus=({pick['x']:.2f},{pick['y']:.2f}) r={pick['r']:.2f}")
     render(img, pick, story["headline"], out_path, workdir, seed=seed, style=style)
