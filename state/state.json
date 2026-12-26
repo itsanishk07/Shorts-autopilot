@@ -41,7 +41,8 @@
     "Footprints on the Moon, Apollo 11, 1969",
     "Seeing Through Venus's Clouds: Cunitz Crater",
     "Earth's real force field, seen from space",
-    "Earth's real force field, seen from space"
+    "Earth's real force field, seen from space",
+    "Jupiter's Great Red Spot, up close from Juno"
   ],
   "used_quick_ids": [
     "PIA23240",
@@ -57,7 +58,9 @@
     "PIA01976",
     "S91-50687",
     "iss072e159172",
-    "iss072e159172"
+    "iss072e159172",
+    "iss069e018596",
+    "PIA21395"
   ],
   "recent_quick_styles": [
     "breakbeat",
@@ -72,7 +75,8 @@
     "breakbeat",
     "synthwave",
     "cinematic",
-    "trap"
+    "trap",
+    "breakbeat"
   ],
   "used_audio_ids": [
     "373762533071591",
@@ -87,7 +91,8 @@
     "1124892139286271",
     "1011178941789966",
     "546771675662388",
-    "1075231887305593"
+    "1075231887305593",
+    "627272624818577"
   ],
   "recent_ig_genres": [
     "piano",
@@ -100,24 +105,19 @@
     "orchestral epic",
     "acoustic guitar",
     "jazz",
-    "afrobeat"
+    "afrobeat",
+    "indie rock"
   ],
   "recent_moods": [
     "dark",
     "tense",
     "wonder",
     "dark",
-    "tense"
+    "tense",
+    "uplifting",
+    "wonder"
   ],
   "recent_music": [
-    {
-      "pulse": true,
-      "bpm": 84
-    },
-    {
-      "pulse": false,
-      "bpm": 108
-    },
     {
       "pulse": true,
       "bpm": 96
@@ -129,6 +129,14 @@
     {
       "pulse": true,
       "bpm": 72
+    },
+    {
+      "pulse": false,
+      "bpm": 124
+    },
+    {
+      "pulse": true,
+      "bpm": 92
     }
   ]
 }
